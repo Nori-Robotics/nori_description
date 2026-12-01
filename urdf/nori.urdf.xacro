@@ -1,6 +1,8 @@
 <?xml version="1.0"?>
 <robot name="nori" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:arg name="visual_standins" default="true"/>
+  <xacro:arg name="inertial_parameters_file"
+    default="$(find nori_description)/config/inertial_parameters.yaml"/>
   <xacro:arg name="use_ros2_control" default="false"/>
   <xacro:arg name="use_left_arm_control" default="false"/>
   <xacro:arg name="use_dual_arm_control" default="false"/>
@@ -12,14 +14,17 @@
        one per subsystem, so nothing contends for the port. -->
   <xacro:arg name="use_full_robot_control" default="false"/>
   <xacro:arg name="feetech_bus_port"
-    default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016521-if00"/>
+    default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E116629-if00"/>
   <xacro:arg name="right_feetech_bus_port"
-    default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B3E090601-if00"/>
+    default="/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91028844-if00"/>
   <xacro:arg name="feetech_baud_rate" default="1000000"/>
   <xacro:arg name="feetech_response_timeout_ms" default="12"/>
   <xacro:arg name="feetech_max_read_failures" default="3"/>
+  <xacro:arg name="feetech_temperature_warn_c" default="58"/>
+  <xacro:arg name="feetech_temperature_critical_c" default="60"/>
+  <xacro:arg name="feetech_temperature_rearm_c" default="53"/>
   <xacro:arg name="pico_port"
-    default="/dev/serial/by-id/usb-Raspberry_Pi_Pico_2_789ADB3F1073A144-if00"/>
+    default="/dev/serial/by-id/usb-Raspberry_Pi_Pico_2_D65603D69828F42B-if00"/>
   <xacro:arg name="central_lift_calibration_file"
     default="~/.config/nori/central_lift_calibration.yaml"/>
   <xacro:arg name="central_lift_pwm" default="180"/>
@@ -32,12 +37,14 @@
   <xacro:arg name="arm_acceleration" default="10"/>
   <xacro:arg name="arm_max_speed_raw" default="200"/>
   <xacro:arg name="use_mock_hardware" default="false"/>
+  <xacro:arg name="controller_managed_torque" default="false"/>
   <xacro:arg name="arm_passive_mode" default="false"/>
   <xacro:arg name="wheel_acceleration" default="20"/>
   <xacro:arg name="wheel_max_speed_raw" default="2200"/>
   <xacro:arg name="wheel_velocity_steps_per_raw" default="1.0"/>
 
   <xacro:include filename="properties.xacro"/>
+  <xacro:include filename="cad_visuals.xacro"/>
   <xacro:include filename="base.xacro"/>
   <xacro:include filename="arm.xacro"/>
   <xacro:include filename="sensors.xacro"/>
@@ -74,12 +81,16 @@
         baud_rate="$(arg feetech_baud_rate)"
         response_timeout_ms="$(arg feetech_response_timeout_ms)"
         max_read_failures="$(arg feetech_max_read_failures)"
+        temperature_warn_c="$(arg feetech_temperature_warn_c)"
+        temperature_critical_c="$(arg feetech_temperature_critical_c)"
+        temperature_rearm_c="$(arg feetech_temperature_rearm_c)"
         arm_acceleration="$(arg arm_acceleration)"
         arm_max_speed_raw="$(arg arm_max_speed_raw)"
         wheel_acceleration="$(arg wheel_acceleration)"
         wheel_max_speed_raw="$(arg wheel_max_speed_raw)"
         wheel_velocity_steps_per_raw="$(arg wheel_velocity_steps_per_raw)"
         use_mock_hardware="$(arg use_mock_hardware)"
+        controller_managed_torque="$(arg controller_managed_torque)"
         passive_mode="$(arg arm_passive_mode)"/>
     </xacro:if>
     <xacro:unless value="$(arg use_full_robot_control)">
@@ -92,6 +103,9 @@
         baud_rate="$(arg feetech_baud_rate)"
         response_timeout_ms="$(arg feetech_response_timeout_ms)"
         max_read_failures="$(arg feetech_max_read_failures)"
+        temperature_warn_c="$(arg feetech_temperature_warn_c)"
+        temperature_critical_c="$(arg feetech_temperature_critical_c)"
+        temperature_rearm_c="$(arg feetech_temperature_rearm_c)"
         arm_acceleration="$(arg arm_acceleration)"
         arm_max_speed_raw="$(arg arm_max_speed_raw)"
         use_mock_hardware="$(arg use_mock_hardware)"
@@ -105,6 +119,9 @@
           baud_rate="$(arg feetech_baud_rate)"
           response_timeout_ms="$(arg feetech_response_timeout_ms)"
           max_read_failures="$(arg feetech_max_read_failures)"
+          temperature_warn_c="$(arg feetech_temperature_warn_c)"
+          temperature_critical_c="$(arg feetech_temperature_critical_c)"
+          temperature_rearm_c="$(arg feetech_temperature_rearm_c)"
           arm_acceleration="$(arg arm_acceleration)"
           arm_max_speed_raw="$(arg arm_max_speed_raw)"
           use_mock_hardware="$(arg use_mock_hardware)"
@@ -123,6 +140,9 @@
           baud_rate="$(arg feetech_baud_rate)"
           response_timeout_ms="$(arg feetech_response_timeout_ms)"
           max_read_failures="$(arg feetech_max_read_failures)"
+          temperature_warn_c="$(arg feetech_temperature_warn_c)"
+          temperature_critical_c="$(arg feetech_temperature_critical_c)"
+          temperature_rearm_c="$(arg feetech_temperature_rearm_c)"
           wheel_acceleration="$(arg wheel_acceleration)"
           wheel_max_speed_raw="$(arg wheel_max_speed_raw)"
           wheel_velocity_steps_per_raw="$(arg wheel_velocity_steps_per_raw)"

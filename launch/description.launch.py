@@ -99,37 +99,35 @@ def generate_launch_description():
         [FindPackageShare("nori_description"), "urdf", "nori.urdf.xacro"]
     )
 
+    description = Command(
+                    [
+                        FindExecutable(name="xacro"),
+                        " ",
+                        xacro_file,
+                        " use_ros2_control:=",
+                        use_ros2_control,
+                        " feetech_bus_port:=",
+                        feetech_bus_port,
+                        " feetech_baud_rate:=",
+                        feetech_baud_rate,
+                        " feetech_response_timeout_ms:=",
+                        feetech_response_timeout_ms,
+                        " feetech_max_read_failures:=",
+                        feetech_max_read_failures,
+                        " pico_port:=",
+                        pico_port,
+                        " central_lift_calibration_file:=",
+                        central_lift_calibration_file,
+                        " wheel_acceleration:=",
+                        wheel_acceleration,
+                        " wheel_max_speed_raw:=",
+                        wheel_max_speed_raw,
+                        " wheel_velocity_steps_per_raw:=",
+                        wheel_velocity_steps_per_raw,
+                    ]
+                )
     robot_description = {
-        "robot_description": ParameterValue(
-            Command(
-                [
-                    FindExecutable(name="xacro"),
-                    " ",
-                    xacro_file,
-                    " use_ros2_control:=",
-                    use_ros2_control,
-                    " feetech_bus_port:=",
-                    feetech_bus_port,
-                    " feetech_baud_rate:=",
-                    feetech_baud_rate,
-                    " feetech_response_timeout_ms:=",
-                    feetech_response_timeout_ms,
-                    " feetech_max_read_failures:=",
-                    feetech_max_read_failures,
-                    " pico_port:=",
-                    pico_port,
-                    " central_lift_calibration_file:=",
-                    central_lift_calibration_file,
-                    " wheel_acceleration:=",
-                    wheel_acceleration,
-                    " wheel_max_speed_raw:=",
-                    wheel_max_speed_raw,
-                    " wheel_velocity_steps_per_raw:=",
-                    wheel_velocity_steps_per_raw,
-                ]
-            ),
-            value_type=str,
-        )
+        "robot_description": ParameterValue(description, value_type=str)
     }
 
     use_joint_state_publisher_gui = AndSubstitution(
@@ -167,7 +165,7 @@ def generate_launch_description():
                 "feetech_bus_port",
                 default_value=(
                     user_port("left_feetech")
-                    or "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016521-if00"
+                    or "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E116629-if00"
                 ),
                 description="Serial device for the bus-1 wheels.",
             ),
@@ -190,7 +188,7 @@ def generate_launch_description():
                 "pico_port",
                 default_value=(
                     user_port("pico")
-                    or "/dev/serial/by-id/usb-Raspberry_Pi_Pico_2_789ADB3F1073A144-if00"
+                    or "/dev/serial/by-id/usb-Raspberry_Pi_Pico_2_D65603D69828F42B-if00"
                 ),
                 description="Persistent serial path for the central-lift Pico.",
             ),

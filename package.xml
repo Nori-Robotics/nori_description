@@ -5,7 +5,7 @@
   <version>0.0.1</version>
   <description>Nori A3 robot model, sensor frames, Feetech ros2_control description, and visualization.</description>
   <maintainer email="alexanderroller@norirobotics.com">Alexander Roller</maintainer>
-  <license>Apache-2.0</license>
+  <license>CC-BY-NC-SA-4.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

@@ -17,14 +17,11 @@
     additionally carries a mirrored Y offset relative to the shoulder-pitch
     axis.
 
-    Visuals are per-link STLs (millimetres, exported lying along -Y, origin
-    at the part's lower/child servo axis — except shoulder_pitch, whose
-    origin is its own axis). Both arms reuse one STL set; after each arm's
-    180-degree rotation about the central column, the left arm uses a negative
-    mesh Z scale. That can shade oddly in some renderers; export mirrored
-    copies if it matters. The measured housing envelopes serve as collision
-    and inertial geometry. The gripper is a geared two-finger claw: one
-    servo-driven finger plus an idler finger on a mimic joint.
+    Visuals are the Nov19 hardware CAD, baked per link into this link's own
+    frame (cad_visuals.xacro, meshes/visual/nov19/); each side uses its own
+    CAD parts. The measured housing envelopes serve as collision geometry. The
+    gripper is a geared two-finger claw: one servo-driven finger plus an idler
+    finger on a mimic joint.
 
     Both arms' positive rotation signs are physically commissioned in
     nori-calibrate-feetech-arm and persisted in their calibration files.
@@ -32,88 +29,70 @@
     mounting polarity through the hardware positive_direction parameters.
   -->
 
-  <!--
-    Mirrored geometry is a real file (`<mesh>_mirrored.stl`), NOT a negative
-    scale factor. Negating an axis reverses triangle winding, which leaves every
-    surface normal pointing inward: RViz tolerates that, Isaac Sim / MuJoCo /
-    glTF and USD exporters frequently do not. Regenerate the mirrored variants
-    with urdf_release/tools/mirror_meshes.py after re-exporting any mesh.
-  -->
-  <xacro:macro name="nori_arm_mesh_visual"
-      params="mesh xyz side_sign rpy:='${-nori_pi / 2.0} 0 0'">
-    <visual>
-      <origin xyz="${xyz}" rpy="${rpy}"/>
-      <geometry>
-        <mesh
-          filename="package://nori_description/meshes/visual/${mesh}${'_mirrored' if side_sign &lt; 0 else ''}.stl"
-          scale="${arm_mesh_scale} ${arm_mesh_scale} ${arm_mesh_scale}"/>
-      </geometry>
-      <material name="nori_arm_plastic"/>
-    </visual>
-  </xacro:macro>
 
   <xacro:macro name="nori_shoulder_pitch_link" params="side side_sign">
     <link name="${side}_shoulder_pitch_link">
-      <xacro:nori_arm_mesh_visual mesh="shoulder_pitch"
-        xyz="0 ${side_sign * shoulder_pitch_mesh_y_offset} 0"
-        side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${side}_shoulder_pitch_link"/>
       <collision>
         <origin xyz="0 ${side_sign * shoulder_pitch_body_y_from_inside_face} 0" rpy="0 0 0"/>
         <geometry>
           <box size="${shoulder_pitch_depth} ${shoulder_pitch_width} ${shoulder_pitch_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${shoulder_pitch_mass}"
-        length="${shoulder_pitch_depth}"
-        width="${shoulder_pitch_width}"
-        height="${shoulder_pitch_height}"
-        origin_xyz="0 ${side_sign * shoulder_pitch_body_y_from_inside_face} 0"/>
+      <xacro:nori_inertial key="shoulder_pitch" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${shoulder_pitch_mass}"
+          length="${shoulder_pitch_depth}"
+          width="${shoulder_pitch_width}"
+          height="${shoulder_pitch_height}"
+          origin_xyz="0 ${side_sign * shoulder_pitch_body_y_from_inside_face} 0"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_shoulder_roll_link" params="side side_sign:=1.0">
     <link name="${side}_shoulder_roll_link">
-      <xacro:nori_arm_mesh_visual mesh="shoulder_roll"
-        xyz="0 0 ${-bicep_yaw_drop}" side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${side}_shoulder_roll_link"/>
       <collision>
         <origin xyz="0 0 ${shoulder_roll_body_z_from_axis}" rpy="0 0 0"/>
         <geometry>
           <box size="${shoulder_roll_depth} ${shoulder_roll_width} ${shoulder_roll_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${shoulder_roll_mass}"
-        length="${shoulder_roll_depth}"
-        width="${shoulder_roll_width}"
-        height="${shoulder_roll_height}"
-        origin_xyz="0 0 ${shoulder_roll_body_z_from_axis}"/>
+      <xacro:nori_inertial key="shoulder_roll" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${shoulder_roll_mass}"
+          length="${shoulder_roll_depth}"
+          width="${shoulder_roll_width}"
+          height="${shoulder_roll_height}"
+          origin_xyz="0 0 ${shoulder_roll_body_z_from_axis}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_bicep_yaw_link" params="side side_sign:=1.0">
     <link name="${side}_bicep_yaw_link">
-      <xacro:nori_arm_mesh_visual mesh="bicep_yaw"
-        xyz="0 0 ${-elbow_pitch_drop}" side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${side}_bicep_yaw_link"/>
       <collision>
         <origin xyz="0 0 ${bicep_yaw_body_z_from_top}" rpy="0 0 0"/>
         <geometry>
           <box size="${bicep_yaw_depth} ${bicep_yaw_width} ${bicep_yaw_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${bicep_yaw_mass}"
-        length="${bicep_yaw_depth}"
-        width="${bicep_yaw_width}"
-        height="${bicep_yaw_height}"
-        origin_xyz="0 0 ${bicep_yaw_body_z_from_top}"/>
+      <xacro:nori_inertial key="bicep_yaw" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${bicep_yaw_mass}"
+          length="${bicep_yaw_depth}"
+          width="${bicep_yaw_width}"
+          height="${bicep_yaw_height}"
+          origin_xyz="0 0 ${bicep_yaw_body_z_from_top}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_elbow_pitch_link" params="side side_sign:=1.0">
     <link name="${side}_elbow_pitch_link">
-      <xacro:nori_arm_mesh_visual mesh="elbow_pitch"
-        xyz="0 0 ${-forearm_yaw_drop}" side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${side}_elbow_pitch_link"/>
       <collision>
         <origin
           xyz="0 0 ${shoulder_roll_body_z_from_axis}"
@@ -123,82 +102,81 @@
         </geometry>
       </collision>
       <!-- X/Y inertia dimensions swap after the 90-degree Z rotation. -->
-      <xacro:box_inertial
-        mass="${elbow_pitch_mass}"
-        length="${shoulder_roll_width}"
-        width="${shoulder_roll_depth}"
-        height="${shoulder_roll_height}"
-        origin_xyz="0 0 ${shoulder_roll_body_z_from_axis}"/>
+      <xacro:nori_inertial key="elbow_pitch" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${elbow_pitch_mass}"
+          length="${shoulder_roll_width}"
+          width="${shoulder_roll_depth}"
+          height="${shoulder_roll_height}"
+          origin_xyz="0 0 ${shoulder_roll_body_z_from_axis}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_forearm_yaw_link" params="side side_sign:=1.0">
     <link name="${side}_forearm_yaw_link">
-      <xacro:nori_arm_mesh_visual mesh="forearm_yaw"
-        xyz="0 0 ${-wrist_pitch_drop}" side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${side}_forearm_yaw_link"/>
       <collision>
         <origin xyz="0 0 ${forearm_yaw_body_z_from_top}" rpy="0 0 0"/>
         <geometry>
           <box size="${forearm_yaw_depth} ${forearm_yaw_width} ${forearm_yaw_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${forearm_yaw_mass}"
-        length="${forearm_yaw_depth}"
-        width="${forearm_yaw_width}"
-        height="${forearm_yaw_height}"
-        origin_xyz="0 0 ${forearm_yaw_body_z_from_top}"/>
+      <xacro:nori_inertial key="forearm_yaw" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${forearm_yaw_mass}"
+          length="${forearm_yaw_depth}"
+          width="${forearm_yaw_width}"
+          height="${forearm_yaw_height}"
+          origin_xyz="0 0 ${forearm_yaw_body_z_from_top}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_wrist_pitch_link" params="side side_sign:=1.0">
     <link name="${side}_wrist_pitch_link">
-      <xacro:nori_arm_mesh_visual mesh="wrist_pitch"
-        xyz="0 0 ${-wrist_roll_drop}" side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${side}_wrist_pitch_link"/>
       <collision>
         <origin xyz="0 0 ${wrist_pitch_body_z_from_axis}" rpy="0 0 0"/>
         <geometry>
           <box size="${wrist_pitch_depth} ${wrist_pitch_width} ${wrist_pitch_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${wrist_pitch_mass}"
-        length="${wrist_pitch_depth}"
-        width="${wrist_pitch_width}"
-        height="${wrist_pitch_height}"
-        origin_xyz="0 0 ${wrist_pitch_body_z_from_axis}"/>
+      <xacro:nori_inertial key="wrist_pitch" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${wrist_pitch_mass}"
+          length="${wrist_pitch_depth}"
+          width="${wrist_pitch_width}"
+          height="${wrist_pitch_height}"
+          origin_xyz="0 0 ${wrist_pitch_body_z_from_axis}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_wrist_roll_link" params="side side_sign:=1.0">
     <link name="${side}_wrist_roll_link">
-      <!-- The STL's export origin is off the wrist centerline; the mesh_x/y
-           offsets recenter its geometry over the wrist_pitch axis. Rotate
-           only the housing geometry a half-turn about the link's blue Z axis;
-           rotating the joint frame about X would mirror downstream motion. -->
-      <xacro:nori_arm_mesh_visual mesh="wrist_roll"
-        xyz="${-wrist_roll_mesh_x} ${-side_sign * wrist_roll_mesh_y} ${-gripper_drop}"
-        side_sign="${side_sign}"
-        rpy="${-nori_pi / 2.0} 0 ${nori_pi}"/>
+      <!-- Includes the wrist camera mount (one CAD part with the wrist roll). -->
+      <xacro:call macro="nori_cad_visual_${side}_wrist_roll_link"/>
       <collision>
         <origin xyz="0 0 ${wrist_roll_body_z_from_axis}" rpy="0 0 0"/>
         <geometry>
           <box size="${wrist_roll_depth} ${wrist_roll_width} ${wrist_roll_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${wrist_roll_mass}"
-        length="${wrist_roll_depth}"
-        width="${wrist_roll_width}"
-        height="${wrist_roll_height}"
-        origin_xyz="0 0 ${wrist_roll_body_z_from_axis}"/>
+      <xacro:nori_inertial key="wrist_roll" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${wrist_roll_mass}"
+          length="${wrist_roll_depth}"
+          width="${wrist_roll_width}"
+          height="${wrist_roll_height}"
+          origin_xyz="0 0 ${wrist_roll_body_z_from_axis}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
-  <xacro:macro name="nori_gripper_finger_link" params="name mesh side_sign">
+  <xacro:macro name="nori_gripper_finger_link" params="name mesh side_sign mass key">
     <link name="${name}">
-      <xacro:nori_arm_mesh_visual mesh="${mesh}" xyz="0 0 0"
-        side_sign="${side_sign}"/>
+      <xacro:call macro="nori_cad_visual_${name}"/>
       <collision>
         <origin
           xyz="0 ${side_sign * gripper_finger_body_y} ${gripper_finger_body_z}"
@@ -207,26 +185,20 @@
           <box size="${gripper_finger_depth} ${gripper_finger_width} ${gripper_finger_height}"/>
         </geometry>
       </collision>
-      <xacro:box_inertial
-        mass="${gripper_finger_mass}"
-        length="${gripper_finger_depth}"
-        width="${gripper_finger_width}"
-        height="${gripper_finger_height}"
-        origin_xyz="0 ${side_sign * gripper_finger_body_y} ${gripper_finger_body_z}"/>
+      <xacro:nori_inertial key="${key}" mirror="${-side_sign}">
+        <xacro:box_inertial
+          mass="${mass}"
+          length="${gripper_finger_depth}"
+          width="${gripper_finger_width}"
+          height="${gripper_finger_height}"
+          origin_xyz="0 ${side_sign * gripper_finger_body_y} ${gripper_finger_body_z}"/>
+      </xacro:nori_inertial>
     </link>
   </xacro:macro>
 
   <xacro:macro name="nori_gripper_camera_mount" params="side side_sign">
     <link name="${side}_gripper_camera_mount_link">
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh
-            filename="package://nori_description/meshes/visual/camera_mounts/${side}_camera_mount_mirrored.stl"
-            scale="${gripper_camera_mount_mesh_scale} ${gripper_camera_mount_mesh_scale} ${gripper_camera_mount_mesh_scale}"/>
-        </geometry>
-        <material name="nori_arm_plastic"/>
-      </visual>
+      <!-- No visual: the Nov19 wrist_roll CAD mesh includes the camera mount. -->
     </link>
     <!--
       Parented to the WRIST, not the gripper. It was hanging off ${side}_gripper_link,
@@ -257,18 +229,24 @@
          it down toward the fingers. See wrist_camera_*_deg in properties.xacro for
          why one angle was never enough.
 
-         The YAW is mirrored and the right side also takes a 180 deg ROLL; pitch
-         is the same on both. The two mount frames differ by a flip of their local
-         Y and Z, so the same yaw swings one camera outboard and the other
-         inboard. Mirroring the yaw alone aims the right camera correctly but
-         leaves it rolled 180 deg about its own view axis - the image would come
-         out upside-down relative to the left. The roll restores a true mirror,
-         which test_wrist_camera_frames_match_measured_and_mirrored_mount_offsets
-         checks on the full rotation matrix, not just the view direction. -->
+         The YAW is mirrored; pitch is the same on both. The two mount frames
+         differ by a flip of their local Y and Z, so the same yaw swings one
+         camera outboard and the other inboard.
+
+         Both sides take a 180 deg ROLL: on the Nov19 wrist camera mounts BOTH
+         images are upright (image-down points at the ground at the zero pose),
+         matching the hardware team's CAD. Before Nov19 the left side had no roll,
+         which left its frame upside-down. The pair is therefore a mirror with the
+         image X (right) axis negated, which
+         test_wrist_camera_frames_match_measured_and_mirrored_mount_offsets checks
+         on the full rotation matrix, along with uprightness. -->
     <xacro:nori_camera
       name="left_wrist_camera"
       parent="left_gripper_camera_mount_link"
-      xyz="0 ${left_wrist_camera_y_from_mount} ${left_wrist_camera_z_from_mount}"
+      xyz="${left_wrist_camera_x_from_mount}
+           ${left_wrist_camera_y_from_mount}
+           ${left_wrist_camera_z_from_mount}"
+      roll="${left_wrist_camera_roll}"
       pitch="${wrist_camera_pitch_deg * deg_to_rad}"
       yaw="${wrist_camera_yaw_deg * deg_to_rad}"/>
 
@@ -297,20 +275,27 @@
       <parent link="${side}_wrist_roll_link"/>
       <child link="${side}_gripper_tcp_link"/>
       <origin
-        xyz="${-(wrist_roll_mesh_x + gripper_gear_center_distance / 2.0)}
+        xyz="${gripper_pivot_x_from_wrist_roll - gripper_gear_center_distance / 2.0}
              ${-side_sign * wrist_roll_mesh_y}
              ${-gripper_drop - gripper_tcp_below_pivots}"
         rpy="0 ${nori_pi} ${nori_pi}"/>
     </joint>
 
+    <!-- Mesh l/r labels follow the 2026-10-10 CAD export, which names the
+         fingers from the opposite side to this frame: the DRIVEN finger is
+         gripper_l.stl and the idler is gripper_r.stl. Verified against the
+         previous export's geometry (finger body side, tip curl direction, and
+         hub width all swap between the two files). -->
     <xacro:nori_gripper_finger_link name="${side}_gripper_link"
-      mesh="gripper_r" side_sign="${side_sign}"/>
-    <!-- The drive pivot coincides with the wrist_roll STL's origin, so it
-         shares the mesh centering offsets. -->
+      mesh="gripper_l" side_sign="${side_sign}" mass="${gripper_finger_mass}"
+      key="gripper_finger"/>
+    <!-- The drive pivot's lateral (Y) offset is still shared with the
+         wrist_roll STL centering; its position along the wrist-roll axis is
+         the kinematic gripper_pivot_x_from_wrist_roll (Nov19 CAD). -->
     <xacro:nori_arm_joint side="${side}" name="gripper"
       lower="${gripper_lower_limit}" upper="${gripper_upper_limit}"
       parent="wrist_roll_link" child="gripper_link" axis="0 1 0"
-      drop_xyz="${-wrist_roll_mesh_x}
+      drop_xyz="${gripper_pivot_x_from_wrist_roll}
                 ${-side_sign * wrist_roll_mesh_y}
                 ${-gripper_drop}"
       rpy="0 0 ${nori_pi}"/>
@@ -318,12 +303,13 @@
     <xacro:nori_gripper_camera_mount side="${side}" side_sign="${side_sign}"/>
 
     <xacro:nori_gripper_finger_link name="${side}_gripper_idler_link"
-      mesh="gripper_l" side_sign="${side_sign}"/>
+      mesh="gripper_r" side_sign="${side_sign}" mass="${gripper_idler_finger_mass}"
+      key="gripper_idler_finger"/>
     <joint name="${side}_gripper_idler_joint" type="revolute">
       <parent link="${side}_wrist_roll_link"/>
       <child link="${side}_gripper_idler_link"/>
       <origin
-        xyz="${-(wrist_roll_mesh_x + gripper_gear_center_distance)}
+        xyz="${gripper_pivot_x_from_wrist_roll - gripper_gear_center_distance}
              ${-side_sign * wrist_roll_mesh_y}
              ${-gripper_drop}"
         rpy="0 0 ${nori_pi}"/>

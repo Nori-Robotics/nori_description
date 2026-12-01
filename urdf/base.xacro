@@ -3,22 +3,18 @@
   <!-- A wheel cylinder is rotated so its local Z axis is parallel to robot Y. -->
   <xacro:macro name="nori_wheel" params="side y">
     <link name="${side}_wheel_link">
-      <visual>
-        <origin xyz="0 0 0" rpy="${nori_pi / 2.0} 0 0"/>
-        <geometry>
-          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
-        </geometry>
-        <material name="nori_tyre"/>
-      </visual>
+      <xacro:call macro="nori_cad_visual_${side}_wheel_link"/>
       <collision>
         <origin xyz="0 0 0" rpy="${nori_pi / 2.0} 0 0"/>
         <geometry>
           <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
         </geometry>
       </collision>
-      <xacro:cylinder_inertial
-        mass="${wheel_mass}" radius="${wheel_radius}" length="${wheel_width}"
-        origin_xyz="0 0 0" rpy="${nori_pi / 2.0} 0 0"/>
+      <xacro:nori_inertial key="wheel" mirror="${1.0 if y > 0 else -1.0}">
+        <xacro:cylinder_inertial
+          mass="${wheel_mass}" radius="${wheel_radius}" length="${wheel_width}"
+          origin_xyz="0 0 0" rpy="${nori_pi / 2.0} 0 0"/>
+      </xacro:nori_inertial>
     </link>
 
     <joint name="${side}_wheel_joint" type="continuous">
@@ -32,18 +28,16 @@
 
   <xacro:macro name="nori_caster_wheel" params="side y">
     <link name="${side}_caster_wheel_link">
-      <visual>
-        <geometry>
-          <sphere radius="${caster_radius}"/>
-        </geometry>
-        <material name="nori_tyre"/>
-      </visual>
+      <!-- CAD caster: wheel plus the swivel block and holder above it. -->
+      <xacro:call macro="nori_cad_visual_${side}_caster_wheel_link"/>
       <collision>
         <geometry>
           <sphere radius="${caster_radius}"/>
         </geometry>
       </collision>
-      <xacro:sphere_inertial mass="${caster_mass}" radius="${caster_radius}"/>
+      <xacro:nori_inertial key="caster" mirror="${1.0 if y > 0 else -1.0}">
+        <xacro:sphere_inertial mass="${caster_mass}" radius="${caster_radius}"/>
+      </xacro:nori_inertial>
     </link>
 
     <!-- A fixed sphere approximates free caster swivel and rolling motion. -->
@@ -59,27 +53,8 @@
     <link name="base_footprint"/>
 
     <link name="base_link">
-      <visual>
-        <origin xyz="${base_geometry_x} 0 ${base_geometry_z}" rpy="0 0 0"/>
-        <geometry>
-          <box size="${base_length} ${base_width} ${base_height}"/>
-        </geometry>
-        <material name="nori_chassis"/>
-      </visual>
-      <!-- Plastic outer shell. A SECOND visual on the same link: URDF allows any
-           number, so the metal frame above and this shell both render without
-           needing an extra link or joint, and the link's mass still covers both.
-           See properties.xacro for why the offsets are what they are. -->
-      <visual>
-        <origin
-          xyz="${base_shell_offset_x} ${base_shell_offset_y} ${base_shell_offset_z}"
-          rpy="0 0 ${base_shell_yaw}"/>
-        <geometry>
-          <mesh filename="package://nori_description/meshes/visual/base_shell.stl"
-                scale="${base_shell_mesh_scale} ${base_shell_mesh_scale} ${base_shell_mesh_scale}"/>
-        </geometry>
-        <material name="nori_shell"/>
-      </visual>
+      <!-- Nov19 CAD chassis: frame, covers, bumpers (internal boards omitted). -->
+      <xacro:call macro="nori_cad_visual_base_link"/>
       <collision>
         <origin xyz="${base_geometry_x} 0 ${base_geometry_z}" rpy="0 0 0"/>
         <geometry>
@@ -91,9 +66,11 @@
            sweep through it, and the inertia tensor is computed from the frame's
            height rather than the real body. Both want fixing once the shell's
            placement is confirmed. -->
-      <xacro:box_inertial
-        mass="${base_mass}" length="${base_length}" width="${base_width}" height="${base_height}"
-        origin_xyz="${base_geometry_x} 0 ${base_geometry_z}"/>
+      <xacro:nori_inertial key="base_link">
+        <xacro:box_inertial
+          mass="${base_mass}" length="${base_length}" width="${base_width}" height="${base_height}"
+          origin_xyz="${base_geometry_x} 0 ${base_geometry_z}"/>
+      </xacro:nori_inertial>
     </link>
 
     <!-- base_link is at the wheel axle center; base_footprint is one wheel radius below. -->

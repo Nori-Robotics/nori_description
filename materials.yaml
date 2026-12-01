@@ -13,6 +13,14 @@ materials:
     base_color: "#121212FF"
     roughness: 0.733
     metallic: 0.0
+  tpu_mat:            # black TPU gripper pads (gripper_*_soft.stl), 2026-10-10.
+                      # Same black as the PLA fingers but a more matte finish:
+                      # higher roughness, no specular lobe to speak of. Bound
+                      # per VISUAL through assign_by_urdf_material below, since
+                      # the pad shares its link with the rigid finger.
+    base_color: "#121212FF"
+    roughness: 0.85
+    metallic: 0.0
   body_mat:           # plastic body shell (was foam until 2026-08-19).
                       # Plastic is glossier than foam: lower roughness, and a
                       # real specular lobe the foam never had.
@@ -21,7 +29,7 @@ materials:
                       # WRIST views — it is not the top week-3 target it was.
                       # base_color still matters everywhere though: the shell
                       # is a large dark occluder/bounce surface beside the
-                      # workspace even when off-camera, and A4's L3 pass needs
+                      # workspace even when off-camera, and A4's third pass needs
                       # it to cast the shadow the real footage has.
     base_color: "#1A1A1AFF"
     roughness: 0.45
@@ -38,6 +46,17 @@ materials:
     base_color: "#8A8A8FFF"
     roughness: 0.35
     metallic: 1.0
+
+# URDF material name -> material, resolved per VISUAL and taking precedence over
+# the link rule below. Use it when one link mixes materials: the gripper finger
+# links each carry a PLA finger visual and a TPU pad visual. Visuals whose URDF
+# material is not listed here fall through to `assign` by link name.
+assign_by_urdf_material:
+  nori_gripper_tpu: tpu_mat
+  # Arm plastic wherever it appears. The arms get arm_mat by default anyway;
+  # this is for the lower (black) half of the chest on torso_shell_link, which
+  # is the same printed plastic as the arms (Nov19 CAD, cad_visuals.xacro).
+  nori_arm_plastic: arm_mat
 
 # link -> material by URDF link name. `default` covers everything not listed
 # (all arm-chain links + camera mounts -> arm_mat, all printed PLA).

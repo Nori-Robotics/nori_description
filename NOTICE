@@ -41,11 +41,12 @@ ACCURACY
   * Kinematics — joint axes, limits and link transforms — are measured and
     verified against hardware.
 
-  * Inertial properties are APPROXIMATE. Masses are measured, but each link is
-    modeled as a uniform-density primitive, so centers of mass and inertia
-    tensors are estimates. They are suitable for kinematics, visualization and
-    general-purpose simulation. They are NOT suitable for torque-level
-    sim-to-real transfer or any safety-critical calculation.
+  * Inertial properties come from CAD. Masses are weighed per link and their
+    total matches the weighed robot; centers of mass and inertia tensors are
+    computed from the CAD parts, not measured. They are suitable for
+    kinematics, visualization and general-purpose simulation. They are NOT
+    validated for torque-level sim-to-real transfer or any safety-critical
+    calculation.
 
   * Collision geometry is deliberately primitive (boxes, cylinders, spheres),
     not a faithful hull of the visual meshes.

@@ -19,6 +19,7 @@
           <param name="frame_id">imu_link</param>
           <param name="lower_height_mm">515</param>
           <param name="upper_height_mm">1235</param>
+          <param name="lower_operating_margin_mm">3</param>
           <param name="command_pwm">${command_pwm}</param>
           <param name="turbo_pwm">${turbo_pwm}</param>
           <param name="turbo_timeout_ms">300</param>
@@ -27,10 +28,12 @@
           <param name="tracking_topic">/central_lift/tracking</param>
           <param name="home_on_activate">${home_on_activate}</param>
           <param name="stale_timeout_ms">300</param>
+          <param name="idle_stale_grace_ms">2000</param>
+          <param name="diagnostic_warning_hold_ms">10000</param>
           <param name="connect_timeout_ms">5000</param>
           <param name="home_timeout_ms">65000</param>
-          <param name="low_voltage">22.5</param>
-          <param name="critical_voltage">22.0</param>
+          <param name="low_voltage">21.0</param>
+          <param name="critical_voltage">20.4</param>
           <param name="charging_voltage">27.0</param>
           <param name="maximum_voltage">30.5</param>
         </xacro:unless>
@@ -38,8 +41,8 @@
 
       <joint name="lift_extension_joint">
         <command_interface name="position">
-          <param name="min">0.0</param>
-          <param name="max">${lift_travel}</param>
+          <param name="min">${lift_bottom_margin}</param>
+          <param name="max">${lift_command_travel}</param>
         </command_interface>
         <state_interface name="position">
           <xacro:if value="${use_mock_hardware}">

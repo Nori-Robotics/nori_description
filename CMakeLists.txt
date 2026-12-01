@@ -14,6 +14,9 @@ if(BUILD_TESTING)
     test_rviz_configs
     test/test_description_rviz.py
   )
+  ament_add_pytest_test(test_run_torque test/test_run_torque.py)
+  ament_add_pytest_test(test_sensor_extrinsics test/test_sensor_extrinsics.py)
+  ament_add_pytest_test(test_hardware_builds test/test_hardware_builds.py)
 endif()
 
 ament_package()

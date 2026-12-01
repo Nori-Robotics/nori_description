@@ -21,146 +21,172 @@
 #   inertia tensor — computed for you. ~20% error is fine and normal at this
 #           stage; nobody should be doing torque-level sim-to-real off this yet.
 #
-# OPTIONAL, FOR A BETTER CENTER OF MASS
-#   Each link is currently treated as a uniform-density box. That is wrong in a
-#   predictable way: a link is a heavy metal servo inside a light shell, so its
-#   true COM sits toward the servo. If you fill in the `motor` block — servo
-#   mass (a datasheet number) and roughly where it sits in the link frame —
-#   `inertial.xacro` will offset the COM accordingly instead of assuming centre.
-#   Leave `motor` commented out and you get the current uniform-box behaviour.
+# CAD INERTIALS (optional per link)
+#   An entry may also carry `com: [x, y, z]` and
+#   `inertia: [ixx, ixy, ixz, iyy, iyz, izz]`, both in the link's own frame. When
+#   present, `inertial.xacro` (nori_inertial) uses them as-is instead of the
+#   uniform-density primitive envelope. The Nov19 CAD values were carried into
+#   our link frames by matching the CAD arm pose to our zero pose; the arm values
+#   average the CAD's two (mirror-identical) arms.
 #
-# LEFT/RIGHT are mirror-identical, so one entry covers both arms.
+# LEFT/RIGHT are mirror-identical, so one entry covers both arms (and both
+# wheels / casters). com/inertia are stored for the LEFT side; the right flips
+# com y and the ixy / iyz products.
 # All masses in kilograms, all positions in metres, in the link's own frame.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ─────────────────────────────────────────────────────────────────────────────
-# KNOWN SHORTFALL — read before using these for dynamics.
-#
-# These links sum to ~18.34 kg. A real A3 weighs 20.1 kg on a scale, so the model
-# is ~1.76 kg (8.7%) light. The difference is hardware nobody modelled as its own
-# link: USB hubs, the wiring loom, cable management, larger fasteners.
-#
-# It is assumed DISTRIBUTED in rough proportion to where the hardware sits, which
-# is why no link carries a fudge factor — a pro-rata shortfall leaves the centre
-# of mass exactly where it already is. Scale by 1.096 if you need the real total.
-#
-# Where that assumption could bite: if the main wiring loom runs UP the lift
-# column rather than sitting in the base, the missing mass is concentrated high
-# instead of spread. Tested across plausible placements, the centre of mass moves
-# by up to 28 mm stowed and 76 mm at full extension — comparable to the entire
-# upper body's contribution. Confirm the loom routing before doing tip-stability
-# or torque work off this model.
+# TOTAL — the links now sum to the whole robot as weighed (Nov19, 22.88 kg incl.
+# batteries). Wiring, hubs and fasteners are inside the hardware team's group
+# weighings, so the old pro-rata shortfall note (18.34 vs 20.1 kg) no longer
+# applies.
 # ─────────────────────────────────────────────────────────────────────────────
 
 links:
 
   # ---- Base ----------------------------------------------------------------
   base_link:
-    mass: 3.9
+    mass: 8.62377
     measured: true
-    note: "Measured 2026-08-19. Chassis + batteries + compute."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). The fixed base group (15.551 kg) minus the casters, lidar, IMU and the two lower lift stages, which have links of their own. com/inertia from the Nov19 CAD, expressed in this link frame. COM/inertia are the CAD group's with the lift stages subtracted, so the fixed group's total COM is the CAD one. Was 3.9 (2026-08-19)."
+    com: [-0.125901, -0.00106372, 0.0758467]
+    inertia: [0.0728396, -0.000789757, 0.00232528, 0.154416, -6.11651e-05, 0.16124]  # ixx ixy ixz iyy iyz izz
 
   wheel:
-    mass: 0.437
+    mass: 0.2595
     measured: true
-    note: "Measured 2026-08-19. One drive wheel incl. hub motor."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). One drive wheel, as listed in the table. Was 0.437 (2026-08-19, then incl. hub motor; whether the new figure includes it is unconfirmed). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT wheel; the right mirrors."
+    com: [0.000499633, 0.00496718, -6.8e-05]
+    inertia: [0.000350492, 2.243e-09, 3.7935e-21, 0.000655811, -1.17473e-19, 0.000350492]  # ixx ixy ixz iyy iyz izz
 
   caster:
-    mass: 0.247
+    mass: 0.449391
     measured: true
-    note: "Measured 2026-08-19. One rear caster incl. swivel."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). One rear caster: block + swivel holder + wheel. Was 0.247 (2026-08-19). com/inertia from the Nov19 CAD, expressed in this link frame. The COM sits above and ahead of the wheel centre because the block and holder are lumped into this link. Stored for the LEFT caster; the right mirrors."
+    com: [0.012485, 3.76986e-07, 0.0269995]
+    inertia: [0.000311555, 6.66403e-10, -8.73558e-05, 0.000411205, 5.52956e-10, 0.000235128]  # ixx ixy ixz iyy iyz izz
 
   # ---- Lift (three telescoping stages) --------------------------------------
   lift_bottom:
-    mass: 3.402
+    mass: 3.4289
     measured: false
     derived: true
-    note: "Total lift assembly measured 2026-08-19 at 7.56 kg. It is bought as one unit and cannot be separated to weigh the stages individually. Split 45/30/25 bottom-to-top per the hardware team's estimate - the drive lives in the lower section, so mass falls off going up. The TOTAL is measured; this stage's share is an engineering estimate that cannot be improved without destructive disassembly."
+    note: "The lift is bought as one unit. The CAD moves only its top stage (the 1.845 kg column) with the chest; the lower stages are lumped into the CAD base. Bottom + middle = our measured 7.56 kg lift total (2026-08-19) minus the column, split 45:30 as before (estimate). Every stage's COM is its geometric centre (decision 2026-11-20: the lift is not in-house and cannot be measured more finely)."
 
   lift_middle:
-    mass: 2.268
+    mass: 2.28593
     measured: false
     derived: true
-    note: "Total lift assembly measured 2026-08-19 at 7.56 kg. It is bought as one unit and cannot be separated to weigh the stages individually. Split 45/30/25 bottom-to-top per the hardware team's estimate - the drive lives in the lower section, so mass falls off going up. The TOTAL is measured; this stage's share is an engineering estimate that cannot be improved without destructive disassembly."
+    note: "The lift is bought as one unit. The CAD moves only its top stage (the 1.845 kg column) with the chest; the lower stages are lumped into the CAD base. Bottom + middle = our measured 7.56 kg lift total (2026-08-19) minus the column, split 45:30 as before (estimate). Every stage's COM is its geometric centre (decision 2026-11-20: the lift is not in-house and cannot be measured more finely)."
 
   lift_top:
-    mass: 1.89
-    measured: false
-    derived: true
-    note: "Total lift assembly measured 2026-08-19 at 7.56 kg. It is bought as one unit and cannot be separated to weigh the stages individually. Split 45/30/25 bottom-to-top per the hardware team's estimate - the drive lives in the lower section, so mass falls off going up. The TOTAL is measured; this stage's share is an engineering estimate that cannot be improved without destructive disassembly."
+    mass: 1.84517
+    measured: true
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). The CAD column, which rides the lift with the chest. COM at its geometric centre (see lift_bottom). Was 1.89 (estimate)."
 
   # ---- Arm (per side; left and right are identical) -------------------------
   # These 7 were ALL sharing a single 0.25 kg placeholder. They are not equal.
   shoulder_pitch:
-    mass: 0.4
+    mass: 0.26163
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Was 0.4 (2026-08-19, older parts; the shoulder scapula is no longer part of this link - it is fixed to the chest). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [0.000132874, -0.0367952, -8.77581e-05]
+    inertia: [0.000166232, 1.19809e-06, -6.22605e-08, 0.000105966, 2.1369e-08, 0.00018246]  # ixx ixy ixz iyy iyz izz
     # motor:
     #   model: ""        # e.g. STS3215 — used only for provenance
     #   mass: 0.0        # kg, from the servo datasheet
     #   xyz: [0.0, 0.0, 0.0]   # servo centre in the LINK frame, metres
 
   shoulder_roll:
-    mass: 0.252
+    mass: 0.21832
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Was 0.252 (2026-08-19, older parts). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [0.00072679, 0.000201992, -0.066016]
+    inertia: [0.000317562, 5.50127e-09, 3.75555e-06, 0.000461857, -2.47357e-06, 0.000227235]  # ixx ixy ixz iyy iyz izz
 
   bicep_yaw:
-    mass: 0.175
+    mass: 0.26668
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Was 0.175 (2026-08-19, older parts). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [-1.89565e-05, -0.000342457, -0.0506922]
+    inertia: [0.00028163, -2.66967e-07, 4.75617e-07, 0.000253639, 7.93404e-07, 0.000107333]  # ixx ixy ixz iyy iyz izz
 
   elbow_pitch:
-    mass: 0.254
+    mass: 0.20309
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Was 0.254 (2026-08-19, older parts). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [-2.0775e-05, -0.00180448, -0.0642973]
+    inertia: [0.000449044, -1.15657e-07, 2.27018e-06, 0.000315908, -9.33943e-06, 0.000216359]  # ixx ixy ixz iyy iyz izz
 
   forearm_yaw:
-    mass: 0.148
+    mass: 0.11
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Was 0.148 (2026-08-19, older parts). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [0.000188482, 0.000356579, -0.0270664]
+    inertia: [5.08241e-05, 2.03104e-09, 5.84075e-08, 4.41678e-05, -4.399e-07, 2.51272e-05]  # ixx ixy ixz iyy iyz izz
 
   wrist_pitch:
-    mass: 0.09
+    mass: 0.08322
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Was 0.09 (2026-08-19, older parts). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [-0.00034416, 0.000652532, -0.0372625]
+    inertia: [3.67659e-05, -4.56375e-09, 3.23525e-07, 3.51e-05, 3.72767e-08, 2.43646e-05]  # ixx ixy ixz iyy iyz izz
 
   wrist_roll:
-    mass: 0.142
+    mass: 0.11359
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. Includes the wrist camera mount. Was 0.142 (2026-08-19, older parts). com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [-0.000735038, 0.0157035, -0.0322193]
+    inertia: [9.37859e-05, -1.9504e-06, -1.47908e-07, 5.51639e-05, -7.45356e-06, 0.000107921]  # ixx ixy ixz iyy iyz izz
 
   gripper_finger:
-    mass: 0.013
+    mass: 0.039
     measured: true
-    note: "Measured 2026-08-19. ONE finger."
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. The servo-DRIVEN finger, incl. its TPU pad. Was a shared 0.014 placeholder for both fingers. com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [-0.0080295, -0.000793194, -0.0328501]
+    inertia: [3.17556e-05, -7.3859e-07, -2.03211e-06, 2.99807e-05, -3.76135e-06, 7.40215e-06]  # ixx ixy ixz iyy iyz izz
+
+  gripper_idler_finger:
+    mass: 0.05232
+    measured: true
+    note: "Nov19 CAD mass table (hardware-team CAD mass table), arms individually weighed by hardware team 2026-11. The IDLER finger, incl. its TPU pad and gear. Was a shared 0.014 placeholder for both fingers. com/inertia from the Nov19 CAD, expressed in this link frame. Stored for the LEFT arm; the right mirrors."
+    com: [0.00801951, -0.00122448, -0.0368082]
+    inertia: [4.00728e-05, 6.81571e-07, -1.27218e-08, 3.69366e-05, -4.80221e-06, 1.0191e-05]  # ixx ixy ixz iyy iyz izz
 
   # ---- Upper body ----
   # Measured 2026-08-19. Came in at 2.22 kg combined, well under the ~5 kg the
   # team expected — worth knowing, because it sits high on the lift and so has
   # outsized leverage on the centre of mass.
   torso:
-    mass: 1.5
+    mass: 1.58085
     measured: true
-    note: "Measured 2026-08-19. Body between the lift and the neck."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). The chest: shells, chest covers, aluminium bars and both shoulder scapulas (fixed to the chest; not part of shoulder_pitch). com/inertia from the Nov19 CAD, expressed in this link frame. Was 1.5 (2026-08-19)."
+    com: [0.00414334, 4.21951e-05, 0.0276588]
+    inertia: [0.0297746, -1.36148e-06, -0.0012975, 0.0131769, -1.02628e-05, 0.0210413]  # ixx ixy ixz iyy iyz izz
 
   neck:
-    mass: 0.2
+    mass: 0.246005
     measured: true
-    note: "Measured 2026-08-19."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). neck_base + neck_long. com/inertia from the Nov19 CAD, expressed in this link frame. Was 0.2 (2026-08-19)."
+    com: [0.00212872, -5.89378e-05, 0.0293139]
+    inertia: [0.000868727, -4.19271e-07, -8.34578e-06, 0.000849066, 8.53773e-07, 0.000470483]  # ixx ixy ixz iyy iyz izz
 
   head:
-    mass: 0.72
+    mass: 0.445114
     measured: true
-    note: "Measured 2026-08-19. Includes screen and cameras."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). Head shell, screen and overhead camera + mount. com/inertia from the Nov19 CAD, expressed in this link frame. Was 0.72 (2026-08-19)."
+    com: [0.0441989, -0.000122573, 0.0309644]
+    inertia: [0.00188312, -2.39181e-06, -0.000212751, 0.00158995, -1.15296e-07, 0.00157963]  # ixx ixy ixz iyy iyz izz
 
   # ---- Sensors --------------------------------------------------------------
   lidar:
-    mass: 0.11
+    mass: 0.313555
     measured: true
-    note: "Measured 2026-08-19. RPLIDAR C1."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). RPLIDAR C1 as modelled with its mount. com/inertia from the Nov19 CAD, expressed in this link frame. Was 0.11 (2026-08-19, C1 alone)."
+    com: [-2.16965e-06, -6.06444e-07, -0.0117248]
+    inertia: [0.000110452, -9.54759e-15, 1.52141e-08, 0.000110442, -1.55126e-14, 0.000139373]  # ixx ixy ixz iyy iyz izz
 
   imu:
-    mass: 0.01
+    mass: 6.48571e-05
     measured: true
-    note: "Measured 2026-08-19. Board only."
+    note: "Nov19 CAD (hardware-team CAD mass table; whole robot weighed at 22.88 kg by the hardware team, 2026-11). The BNO085 chip alone (the board is in the base). Inertia uses the box envelope: the CAD tensor is ~1e-12. Was 0.01 (2026-08-19, board)."

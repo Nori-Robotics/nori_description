@@ -2,6 +2,15 @@
 <!--
   Upper body: torso shell, neck, head.
 
+  NOV19 UPDATE: the placeholder cuboids described below are GONE. All three
+  links now draw the hardware CAD (cad_visuals.xacro), and their inertials come
+  from the same CAD (config/inertial_parameters.yaml). The link FRAMES are
+  still positioned from the old placeholder dimensions (torso_z, neck_z,
+  head_z) - the CAD meshes and inertials were baked into exactly these frames,
+  so do not change those dimensions without re-baking. The `visual_standins`
+  arg no longer hides anything. The notes below are kept for the frame
+  placement history.
+
   NOT visual-only any more, despite the filename. These links carry the real MASS
   of the upper body, which is ~5 kg and sits high on the lift - leaving it out put
   the model 5 kg light and its centre of mass 54 mm too low, which is the number
@@ -148,41 +157,13 @@
   <xacro:macro name="nori_upper_body">
 
     <link name="torso_shell_link">
-      <xacro:if value="$(arg visual_standins)">
-      <!-- Body and lower cap are the arms' dark plastic; the upper cap is white, so
-           the torso reads as a pale shoulder line over a dark body. -->
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <box size="${torso_x} ${torso_y} ${torso_z}"/>
-        </geometry>
-        <material name="nori_arm_plastic"/>
-      </visual>
-      <!-- A URDF cylinder runs along its own Z, so rpy rolls it 90 deg about X to
-           lay it sideways across the robot's Y. -->
-      <visual>
-        <origin xyz="0 0 ${torso_z / 2.0}" rpy="${nori_pi / 2.0} 0 0"/>
-        <geometry>
-          <!-- Slightly shorter than torso_y so the white cap's ends stop just
-               inside the body's side faces. The lower cap keeps the full width:
-               it shares the box's material, so its coincident ends have no colour
-               difference to flicker between. -->
-          <cylinder radius="${torso_cap_radius}" length="${torso_cap_length}"/>
-        </geometry>
-        <material name="nori_white"/>
-      </visual>
-      <visual>
-        <origin xyz="0 0 ${-torso_z / 2.0}" rpy="${nori_pi / 2.0} 0 0"/>
-        <geometry>
-          <cylinder radius="${torso_cap_radius}" length="${torso_cap_length}"/>
-        </geometry>
-        <material name="nori_arm_plastic"/>
-      </visual>
-      </xacro:if>
-      <xacro:box_inertial
-        mass="${torso_mass}" length="${torso_x}"
-        width="${torso_y}" height="${torso_z}"
-        origin_xyz="0 0 0"/>
+      <xacro:call macro="nori_cad_visual_torso_shell_link"/>
+      <xacro:nori_inertial key="torso">
+        <xacro:box_inertial
+          mass="${torso_mass}" length="${torso_x}"
+          width="${torso_y}" height="${torso_z}"
+          origin_xyz="0 0 0"/>
+      </xacro:nori_inertial>
     </link>
     <joint name="torso_shell_joint" type="fixed">
       <parent link="lift_top_link"/>
@@ -194,19 +175,13 @@
     </joint>
 
     <link name="neck_link">
-      <xacro:if value="$(arg visual_standins)">
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <box size="${neck_x} ${neck_y} ${neck_z}"/>
-        </geometry>
-        <material name="nori_arm_plastic"/>
-      </visual>
-      </xacro:if>
-      <xacro:box_inertial
-        mass="${neck_mass}" length="${neck_x}"
-        width="${neck_y}" height="${neck_z}"
-        origin_xyz="0 0 0"/>
+      <xacro:call macro="nori_cad_visual_neck_link"/>
+      <xacro:nori_inertial key="neck">
+        <xacro:box_inertial
+          mass="${neck_mass}" length="${neck_x}"
+          width="${neck_y}" height="${neck_z}"
+          origin_xyz="0 0 0"/>
+      </xacro:nori_inertial>
     </link>
     <joint name="neck_joint" type="fixed">
       <parent link="torso_shell_link"/>
@@ -215,65 +190,13 @@
     </joint>
 
     <link name="head_link">
-      <xacro:if value="$(arg visual_standins)">
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <box size="${head_x} ${head_y} ${head_z}"/>
-        </geometry>
-        <material name="nori_white"/>
-      </visual>
-      <!-- Screen: a panel standing proud of the head's front face, sharing the
-           head's frame so it stays square to the face as the head tilts. -->
-      <visual>
-        <origin xyz="${head_x / 2.0} 0 ${screen_rise}" rpy="0 0 0"/>
-        <geometry>
-          <box size="${screen_thickness} ${screen_y} ${screen_z}"/>
-        </geometry>
-        <material name="nori_screen"/>
-      </visual>
-      <!-- Eyes. Their x sits past the screen's front face: head half-depth, plus
-           half the screen's thickness, plus half their own. -->
-      <xacro:macro name="nori_eye" params="y">
-        <visual>
-          <origin
-            xyz="${head_x / 2.0 + screen_thickness / 2.0 + eye_proud - eye_x / 2.0} ${y} ${screen_rise}"
-            rpy="0 0 0"/>
-          <geometry>
-            <box size="${eye_x} ${eye_y} ${eye_z}"/>
-          </geometry>
-          <material name="nori_eye"/>
-        </visual>
-      </xacro:macro>
-      <xacro:nori_eye y="${eye_separation / 2.0}"/>
-      <xacro:nori_eye y="${-eye_separation / 2.0}"/>
-
-      <!-- Cap, pitched up off the head's own (already tilted) frame. -->
-      <visual>
-        <origin
-          xyz="${cap_forward} 0 ${head_z / 2.0}"
-          rpy="0 ${-cap_pitch_deg * deg_to_rad} 0"/>
-        <geometry>
-          <box size="${cap_x} ${cap_y} ${cap_z}"/>
-        </geometry>
-        <material name="nori_white"/>
-      </visual>
-      <visual>
-        <origin
-          xyz="${cap_forward + cap_rib_forward * cos(cap_pitch_deg * deg_to_rad)}
-               0
-               ${head_z / 2.0 + cap_rib_forward * sin(cap_pitch_deg * deg_to_rad)}"
-          rpy="0 ${-cap_pitch_deg * deg_to_rad} 0"/>
-        <geometry>
-          <box size="${cap_x} ${cap_rib_y} ${cap_rib_z}"/>
-        </geometry>
-        <material name="nori_arm_plastic"/>
-      </visual>
-      </xacro:if>
-      <xacro:box_inertial
-        mass="${head_mass}" length="${head_x}"
-        width="${head_y}" height="${head_z}"
-        origin_xyz="0 0 0"/>
+      <xacro:call macro="nori_cad_visual_head_link"/>
+      <xacro:nori_inertial key="head">
+        <xacro:box_inertial
+          mass="${head_mass}" length="${head_x}"
+          width="${head_y}" height="${head_z}"
+          origin_xyz="0 0 0"/>
+      </xacro:nori_inertial>
     </link>
     <joint name="head_joint" type="fixed">
       <parent link="neck_link"/>

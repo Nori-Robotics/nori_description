@@ -13,7 +13,7 @@
               min_raw:=0 max_raw:=4095 position_control:=servo
               calibration_file:=none initial_position:=0.0
               use_mock_hardware:=false expected_model_number:=none
-              passive:=false">
+              passive:=false rest_position:=none run_torque_limit_raw:=none">
     <joint name="${name}">
       <command_interface name="position"/>
       <!-- Mock hardware otherwise starts every joint at 0, and the all-zeros
@@ -40,8 +40,24 @@
       <param name="position_control">${position_control}</param>
       <param name="calibration_file">${calibration_file}</param>
       <param name="passive">${passive}</param>
+      <xacro:if value="${run_torque_limit_raw != 'none'}">
+        <param name="run_torque_limit_raw">${run_torque_limit_raw}</param>
+      </xacro:if>
       <xacro:if value="${expected_model_number != 'none'}">
         <param name="expected_model_number">${expected_model_number}</param>
+      </xacro:if>
+      <!-- Rest (park) pose target in joint radians: the pose the driver walks
+           to before an idle disarm (nori_feetech_hardware park.hpp). Fleet-wide
+           in this frame; each unit's calibration maps it to raw counts. The arm
+           values were captured on a test unit on 2026-11-08 with
+           nori-capture-rest-pose. Gripper calibrations use zero_reference
+           "closed" on every unit: 0 rad is the closed stop and positive opens,
+           whichever raw direction that is on a given unit. The grippers close
+           gently to 0.08 rad (about 50 steps short of the stop) at their own
+           low park torque cap (park_torque_limits 8:40); the stall detector
+           ends the move if the jaws meet early. -->
+      <xacro:if value="${rest_position != 'none'}">
+        <param name="rest_position">${rest_position}</param>
       </xacro:if>
     </joint>
   </xacro:macro>
@@ -64,8 +80,10 @@
 
   <!-- Normal robot configuration: wheel IDs 9-10. -->
   <xacro:macro name="nori_feetech_base_ros2_control"
-      params="left_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016521-if00 baud_rate:=1000000
+      params="left_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E116629-if00 baud_rate:=1000000
               response_timeout_ms:=12 max_read_failures:=3
+              temperature_warn_c:=58 temperature_critical_c:=60 temperature_rearm_c:=53
+              release_creep:=1 park_enable:=1 rest_pose_file:='' park_leads:='1:60' park_torque_limits:='8:40'
               wheel_acceleration:=20 wheel_max_speed_raw:=2200
               wheel_velocity_steps_per_raw:=1.0
               use_mock_hardware:=false
@@ -81,6 +99,14 @@
           <param name="baud_rate">${baud_rate}</param>
           <param name="response_timeout_ms">${response_timeout_ms}</param>
           <param name="max_read_failures">${max_read_failures}</param>
+          <param name="temperature_warn_c">${temperature_warn_c}</param>
+          <param name="temperature_critical_c">${temperature_critical_c}</param>
+          <param name="temperature_rearm_c">${temperature_rearm_c}</param>
+          <param name="release_creep">${release_creep}</param>
+          <param name="park_enable">${park_enable}</param>
+          <param name="rest_pose_file">${rest_pose_file}</param>
+          <param name="park_leads">${park_leads}</param>
+          <param name="park_torque_limits">${park_torque_limits}</param>
           <param name="passive_mode">${passive_mode}</param>
         </xacro:unless>
       </hardware>
@@ -101,6 +127,8 @@
   <xacro:macro name="nori_feetech_arm_ros2_control"
       params="side bus_port calibration_file
               baud_rate:=1000000 response_timeout_ms:=12 max_read_failures:=3
+              temperature_warn_c:=58 temperature_critical_c:=60 temperature_rearm_c:=53
+              release_creep:=1 park_enable:=1 rest_pose_file:='' park_leads:='1:60' park_torque_limits:='8:40'
               arm_direction:=clockwise arm_acceleration:=10
               arm_max_speed_raw:=200 use_mock_hardware:=false
               passive_mode:=false">
@@ -115,16 +143,24 @@
           <param name="baud_rate">${baud_rate}</param>
           <param name="response_timeout_ms">${response_timeout_ms}</param>
           <param name="max_read_failures">${max_read_failures}</param>
+          <param name="temperature_warn_c">${temperature_warn_c}</param>
+          <param name="temperature_critical_c">${temperature_critical_c}</param>
+          <param name="temperature_rearm_c">${temperature_rearm_c}</param>
+          <param name="release_creep">${release_creep}</param>
+          <param name="park_enable">${park_enable}</param>
+          <param name="rest_pose_file">${rest_pose_file}</param>
+          <param name="park_leads">${park_leads}</param>
+          <param name="park_torque_limits">${park_torque_limits}</param>
           <param name="passive_mode">${passive_mode}</param>
         </xacro:unless>
       </hardware>
 
-      <xacro:nori_feetech_position_joint name="${side}_shoulder_pitch_joint" id="1" model="sts3095"
+      <xacro:nori_feetech_position_joint name="${side}_shoulder_pitch_joint" id="1" model="sts3095" run_torque_limit_raw="500"
         positive_direction="${arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${calibration_file}"
         use_mock_hardware="${use_mock_hardware}"
         initial_position="2.35"/>
-      <xacro:nori_feetech_position_joint name="${side}_shoulder_roll_joint" id="2" model="sts3095"
+      <xacro:nori_feetech_position_joint name="${side}_shoulder_roll_joint" id="2" model="sts3095" run_torque_limit_raw="500"
         positive_direction="${arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${calibration_file}"
         use_mock_hardware="${use_mock_hardware}"
@@ -134,7 +170,7 @@
         calibration_file="${calibration_file}"
         use_mock_hardware="${use_mock_hardware}"
         initial_position="1.75"/>
-      <xacro:nori_feetech_position_joint name="${side}_elbow_pitch_joint" id="4" model="sts3095"
+      <xacro:nori_feetech_position_joint name="${side}_elbow_pitch_joint" id="4" model="sts3095" run_torque_limit_raw="500"
         positive_direction="${arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${calibration_file}"
         use_mock_hardware="${use_mock_hardware}"
@@ -162,9 +198,11 @@
   </xacro:macro>
 
   <xacro:macro name="nori_feetech_left_arm_ros2_control"
-      params="left_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016521-if00
+      params="left_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E116629-if00
               left_arm_calibration_file:=~/.config/nori/left_arm_calibration.yaml
               baud_rate:=1000000 response_timeout_ms:=12 max_read_failures:=3
+              temperature_warn_c:=58 temperature_critical_c:=60 temperature_rearm_c:=53
+              release_creep:=1 park_enable:=1 rest_pose_file:='' park_leads:='1:60' park_torque_limits:='8:40'
               arm_direction:=clockwise arm_acceleration:=10
               arm_max_speed_raw:=200 use_mock_hardware:=false
               passive_mode:=false">
@@ -175,6 +213,12 @@
       baud_rate="${baud_rate}"
       response_timeout_ms="${response_timeout_ms}"
       max_read_failures="${max_read_failures}"
+      temperature_warn_c="${temperature_warn_c}"
+      temperature_critical_c="${temperature_critical_c}"
+      temperature_rearm_c="${temperature_rearm_c}"
+      release_creep="${release_creep}"
+      park_enable="${park_enable}" rest_pose_file="${rest_pose_file}"
+      park_leads="${park_leads}" park_torque_limits="${park_torque_limits}"
       arm_direction="${arm_direction}"
       arm_acceleration="${arm_acceleration}"
       arm_max_speed_raw="${arm_max_speed_raw}"
@@ -182,8 +226,56 @@
       passive_mode="${passive_mode}"/>
   </xacro:macro>
 
-  <!-- Passive leader configuration: one all-STS3215 bus, IDs 1-8 only.
-       passive_mode is intentionally a literal and cannot be overridden. -->
+  <!-- Joint collection shared by the legacy one-arm component and the active
+       single-bus leader component. id_offset=0 yields IDs 1-8; id_offset=8
+       yields IDs 9-16. Passive mode is enforced by the enclosing hardware
+       component and cannot be overridden by a launch argument. -->
+  <xacro:macro name="nori_feetech_leader_arm_joints"
+      params="side id_offset calibration_file expected_model_number">
+      <xacro:nori_feetech_position_joint
+        name="${side}_shoulder_pitch_joint" id="${id_offset + 1}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_shoulder_roll_joint" id="${id_offset + 2}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_bicep_yaw_joint" id="${id_offset + 3}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_elbow_pitch_joint" id="${id_offset + 4}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_forearm_yaw_joint" id="${id_offset + 5}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_wrist_pitch_joint" id="${id_offset + 6}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_wrist_roll_joint" id="${id_offset + 7}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+      <xacro:nori_feetech_position_joint
+        name="${side}_gripper_joint" id="${id_offset + 8}" model="sts3215"
+        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+  </xacro:macro>
+
+  <!-- Legacy/commissioning passive configuration for an isolated leader arm.
+       The active leader station uses the single 16-servo component below. -->
   <xacro:macro name="nori_feetech_leader_arm_ros2_control"
       params="side bus_port calibration_file expected_model_number
               baud_rate:=1000000 response_timeout_ms:=12 max_read_failures:=3">
@@ -196,47 +288,40 @@
         <param name="max_read_failures">${max_read_failures}</param>
         <param name="passive_mode">true</param>
       </hardware>
+      <xacro:nori_feetech_leader_arm_joints
+        side="${side}"
+        id_offset="${0}"
+        calibration_file="${calibration_file}"
+        expected_model_number="${expected_model_number}"/>
+    </ros2_control>
+  </xacro:macro>
 
-      <xacro:nori_feetech_position_joint
-        name="${side}_shoulder_pitch_joint" id="1" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_shoulder_roll_joint" id="2" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_bicep_yaw_joint" id="3" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_elbow_pitch_joint" id="4" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_forearm_yaw_joint" id="5" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_wrist_pitch_joint" id="6" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_wrist_roll_joint" id="7" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
-      <xacro:nori_feetech_position_joint
-        name="${side}_gripper_joint" id="8" model="sts3215"
-        positive_direction="clockwise" acceleration="0" max_speed_raw="1"
-        calibration_file="${calibration_file}"
-        expected_model_number="${expected_model_number}"/>
+  <!-- Active passive-leader topology: one serial owner, left IDs 1-8 and
+       right IDs 9-16. A single FeetechSystem is essential because two
+       ros2_control components cannot safely open the same serial adapter. -->
+  <xacro:macro name="nori_feetech_leader_single_bus_ros2_control"
+      params="bus_port left_calibration_file right_calibration_file
+              left_expected_model_number right_expected_model_number
+              baud_rate:=1000000 response_timeout_ms:=12 max_read_failures:=3">
+    <ros2_control name="leader_arm_bus" type="system">
+      <hardware>
+        <plugin>nori_feetech_hardware/FeetechSystem</plugin>
+        <param name="port">${bus_port}</param>
+        <param name="baud_rate">${baud_rate}</param>
+        <param name="response_timeout_ms">${response_timeout_ms}</param>
+        <param name="max_read_failures">${max_read_failures}</param>
+        <param name="passive_mode">true</param>
+      </hardware>
+      <xacro:nori_feetech_leader_arm_joints
+        side="left"
+        id_offset="${0}"
+        calibration_file="${left_calibration_file}"
+        expected_model_number="${left_expected_model_number}"/>
+      <xacro:nori_feetech_leader_arm_joints
+        side="right"
+        id_offset="${8}"
+        calibration_file="${right_calibration_file}"
+        expected_model_number="${right_expected_model_number}"/>
     </ros2_control>
   </xacro:macro>
 
@@ -268,6 +353,8 @@
       params="left_bus_port right_bus_port
               left_arm_calibration_file right_arm_calibration_file
               baud_rate:=1000000 response_timeout_ms:=12 max_read_failures:=3
+              temperature_warn_c:=58 temperature_critical_c:=60 temperature_rearm_c:=53
+              release_creep:=1 park_enable:=1 rest_pose_file:='' park_leads:='1:60' park_torque_limits:='8:40'
               arm_acceleration:=10 arm_max_speed_raw:=200
               use_mock_hardware:=false passive_mode:=false">
     <xacro:nori_feetech_arm_ros2_control
@@ -277,6 +364,12 @@
       baud_rate="${baud_rate}"
       response_timeout_ms="${response_timeout_ms}"
       max_read_failures="${max_read_failures}"
+      temperature_warn_c="${temperature_warn_c}"
+      temperature_critical_c="${temperature_critical_c}"
+      temperature_rearm_c="${temperature_rearm_c}"
+      release_creep="${release_creep}"
+      park_enable="${park_enable}" rest_pose_file="${rest_pose_file}"
+      park_leads="${park_leads}" park_torque_limits="${park_torque_limits}"
       arm_acceleration="${arm_acceleration}"
       arm_max_speed_raw="${arm_max_speed_raw}"
       use_mock_hardware="${use_mock_hardware}"
@@ -288,6 +381,12 @@
       baud_rate="${baud_rate}"
       response_timeout_ms="${response_timeout_ms}"
       max_read_failures="${max_read_failures}"
+      temperature_warn_c="${temperature_warn_c}"
+      temperature_critical_c="${temperature_critical_c}"
+      temperature_rearm_c="${temperature_rearm_c}"
+      release_creep="${release_creep}"
+      park_enable="${park_enable}" rest_pose_file="${rest_pose_file}"
+      park_leads="${park_leads}" park_torque_limits="${park_torque_limits}"
       arm_acceleration="${arm_acceleration}"
       arm_max_speed_raw="${arm_max_speed_raw}"
       use_mock_hardware="${use_mock_hardware}"
@@ -295,16 +394,18 @@
   </xacro:macro>
 
   <xacro:macro name="nori_feetech_ros2_control"
-      params="left_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016521-if00 right_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B3E090601-if00
+      params="left_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B8E116629-if00 right_bus_port:=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91028844-if00
               left_arm_calibration_file:=~/.config/nori/left_arm_calibration.yaml
               right_arm_calibration_file:=~/.config/nori/right_arm_calibration.yaml
               baud_rate:=1000000 response_timeout_ms:=12 max_read_failures:=3
+              temperature_warn_c:=58 temperature_critical_c:=60 temperature_rearm_c:=53
+              release_creep:=1 park_enable:=1 rest_pose_file:='' park_leads:='1:60' park_torque_limits:='8:40'
               left_arm_direction:=clockwise right_arm_direction:=clockwise
               arm_acceleration:=20 arm_max_speed_raw:=500
-              wheel_acceleration:=20 wheel_max_speed_raw:=1500
+              wheel_acceleration:=20 wheel_max_speed_raw:=2200
               wheel_velocity_steps_per_raw:=1.0
               use_mock_hardware:=false
-              passive_mode:=false">
+              passive_mode:=false controller_managed_torque:=false">
     <!-- Bus 1: left arm at IDs 1-8 and both base wheels at IDs 9-10. -->
     <!-- initial_position mirrors nori_feetech_arm_ros2_control and is the
          READY pose, not zero. It applies to MOCK hardware only, where a joint
@@ -329,55 +430,64 @@
           <param name="baud_rate">${baud_rate}</param>
           <param name="response_timeout_ms">${response_timeout_ms}</param>
           <param name="max_read_failures">${max_read_failures}</param>
+          <param name="temperature_warn_c">${temperature_warn_c}</param>
+          <param name="temperature_critical_c">${temperature_critical_c}</param>
+          <param name="temperature_rearm_c">${temperature_rearm_c}</param>
+          <param name="release_creep">${release_creep}</param>
+          <param name="park_enable">${park_enable}</param>
+          <param name="rest_pose_file">${rest_pose_file}</param>
+          <param name="park_leads">${park_leads}</param>
+          <param name="park_torque_limits">${park_torque_limits}</param>
           <!-- The arms below use per-joint passive mode so wheel IDs 9-10
                can remain active on this shared bus. -->
+          <param name="controller_managed_torque">${controller_managed_torque}</param>
           <param name="passive_mode">false</param>
         </xacro:unless>
       </hardware>
 
-      <xacro:nori_feetech_position_joint name="left_shoulder_pitch_joint" id="1" model="sts3095"
+      <xacro:nori_feetech_position_joint name="left_shoulder_pitch_joint" id="1" model="sts3095" run_torque_limit_raw="500" rest_position="-0.06"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="2.35"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_shoulder_roll_joint" id="2" model="sts3095"
+      <xacro:nori_feetech_position_joint name="left_shoulder_roll_joint" id="2" model="sts3095" run_torque_limit_raw="500" rest_position="1.379"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="-0.60"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_bicep_yaw_joint" id="3" model="sts3250"
+      <xacro:nori_feetech_position_joint name="left_bicep_yaw_joint" id="3" model="sts3250" rest_position="-0.825"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="1.75"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_elbow_pitch_joint" id="4" model="sts3095"
+      <xacro:nori_feetech_position_joint name="left_elbow_pitch_joint" id="4" model="sts3095" run_torque_limit_raw="500" rest_position="0.558"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="1.20"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_forearm_yaw_joint" id="5" model="sts3215"
+      <xacro:nori_feetech_position_joint name="left_forearm_yaw_joint" id="5" model="sts3215" rest_position="-0.084"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="1.55"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_wrist_pitch_joint" id="6" model="sts3215"
+      <xacro:nori_feetech_position_joint name="left_wrist_pitch_joint" id="6" model="sts3215" rest_position="-0.313"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="0.50"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_wrist_roll_joint" id="7" model="sts3215"
+      <xacro:nori_feetech_position_joint name="left_wrist_roll_joint" id="7" model="sts3215" rest_position="0.236"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="-0.90"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="left_gripper_joint" id="8" model="sts3215"
+      <xacro:nori_feetech_position_joint name="left_gripper_joint" id="8" model="sts3215" rest_position="0.08"
         positive_direction="${left_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${left_arm_calibration_file}"
         passive="${passive_mode}"
@@ -410,53 +520,62 @@
           <param name="baud_rate">${baud_rate}</param>
           <param name="response_timeout_ms">${response_timeout_ms}</param>
           <param name="max_read_failures">${max_read_failures}</param>
+          <param name="temperature_warn_c">${temperature_warn_c}</param>
+          <param name="temperature_critical_c">${temperature_critical_c}</param>
+          <param name="temperature_rearm_c">${temperature_rearm_c}</param>
+          <param name="release_creep">${release_creep}</param>
+          <param name="park_enable">${park_enable}</param>
+          <param name="rest_pose_file">${rest_pose_file}</param>
+          <param name="park_leads">${park_leads}</param>
+          <param name="park_torque_limits">${park_torque_limits}</param>
+          <param name="controller_managed_torque">${controller_managed_torque}</param>
           <param name="passive_mode">false</param>
         </xacro:unless>
       </hardware>
 
-      <xacro:nori_feetech_position_joint name="right_shoulder_pitch_joint" id="1" model="sts3095"
+      <xacro:nori_feetech_position_joint name="right_shoulder_pitch_joint" id="1" model="sts3095" run_torque_limit_raw="500" rest_position="-0.35"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="2.35"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_shoulder_roll_joint" id="2" model="sts3095"
+      <xacro:nori_feetech_position_joint name="right_shoulder_roll_joint" id="2" model="sts3095" run_torque_limit_raw="500" rest_position="-1.382"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="-0.60"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_bicep_yaw_joint" id="3" model="sts3250"
+      <xacro:nori_feetech_position_joint name="right_bicep_yaw_joint" id="3" model="sts3250" rest_position="0.436"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="1.75"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_elbow_pitch_joint" id="4" model="sts3095"
+      <xacro:nori_feetech_position_joint name="right_elbow_pitch_joint" id="4" model="sts3095" run_torque_limit_raw="500" rest_position="0.423"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="1.20"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_forearm_yaw_joint" id="5" model="sts3215"
+      <xacro:nori_feetech_position_joint name="right_forearm_yaw_joint" id="5" model="sts3215" rest_position="-0.018"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="1.55"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_wrist_pitch_joint" id="6" model="sts3215"
+      <xacro:nori_feetech_position_joint name="right_wrist_pitch_joint" id="6" model="sts3215" rest_position="-0.222"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="0.50"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_wrist_roll_joint" id="7" model="sts3215"
+      <xacro:nori_feetech_position_joint name="right_wrist_roll_joint" id="7" model="sts3215" rest_position="-0.015"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"
         initial_position="-0.90"
         use_mock_hardware="${use_mock_hardware}"/>
-      <xacro:nori_feetech_position_joint name="right_gripper_joint" id="8" model="sts3215"
+      <xacro:nori_feetech_position_joint name="right_gripper_joint" id="8" model="sts3215" rest_position="0.08"
         positive_direction="${right_arm_direction}" acceleration="${arm_acceleration}" max_speed_raw="${arm_max_speed_raw}"
         calibration_file="${right_arm_calibration_file}"
         passive="${passive_mode}"

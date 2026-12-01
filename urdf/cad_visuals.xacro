@@ -1,0 +1,356 @@
+<?xml version="1.0"?>
+<!--
+  GENERATED from the Nov19 hardware CAD.
+  One macro per link, called as nori_cad_visual_<link name>.
+
+  Each STL holds that link's CAD parts already transformed into OUR link frame
+  (millimetres), so every visual origin is identity. The arm parts were placed
+  by matching the CAD arm pose to our zero pose, the same mapping used for the
+  CAD inertials in config/inertial_parameters.yaml. One file per link and
+  material; left and right arms are separate CAD parts, not mirrored copies.
+
+  Deliberately left out: internal electronics (PCBs, Pico board, IMU chip,
+  battery tray); the CAD lift, which is a pair of placeholder boxes - the
+  three telescoping lift_*_link boxes in base.xacro remain the lift visual;
+  and the white alumbar* parts, exact duplicates of the dark arm-mount bars.
+
+  The chest body (newchest_front/back) is black arm plastic, matching the arms;
+  the white starts at its seam with the chest top cover (518 mm above the
+  ground with the lift at zero), just above the front camera.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="nori_cad_visual_base_link">
+    <!-- base__alu_ex_and_lift_, battery_cover, front_cover, midplane, rear_cover -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/base__chassis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_chassis"/>
+    </visual>
+    <!-- front_bumper, rear_bumper -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/base__shell.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_shell"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_head_link">
+    <!-- head_center -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/head__chassis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_chassis"/>
+    </visual>
+    <!-- screen__for_visual_ -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/head__screen.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_screen"/>
+    </visual>
+    <!-- camera_mount, overhead_camera -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/head__sensor.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_sensor"/>
+    </visual>
+    <!-- screen_bot_white, screen_top_white -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/head__shell.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_shell"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_bicep_yaw_link">
+    <!-- left_bicep_yaw_joint -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_bicep_yaw__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_caster_wheel_link">
+    <!-- casterblock, casterholder -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_caster_wheel__chassis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_chassis"/>
+    </visual>
+    <!-- casterwheel -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_caster_wheel__tyre.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_tyre"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_elbow_pitch_link">
+    <!-- left_elbow_pitch_joint -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_elbow_pitch__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_forearm_yaw_link">
+    <!-- left_forearm_yaw_joint -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_forearm_yaw__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_gripper_idler_link">
+    <!-- left_gripper_idler -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_gripper_idler__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_gripper_link">
+    <!-- left_gripper -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_gripper__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_shoulder_pitch_link">
+    <!-- left_shoulder_pitch_joint -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_shoulder_pitch__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_shoulder_roll_link">
+    <!-- left_shoulder_roll_joint -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_shoulder_roll__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_wheel_link">
+    <!-- Wheel -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_wheel__tyre.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_tyre"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_wrist_pitch_link">
+    <!-- left_wrist_pitch -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_wrist_pitch__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_left_wrist_roll_link">
+    <!-- left_wrist_roll -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/left_wrist_roll__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_lidar_link">
+    <!-- LiDAR -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/lidar__sensor.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_sensor"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_neck_link">
+    <!-- neck_base, neck_long -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/neck__chassis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_chassis"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_bicep_yaw_link">
+    <!-- right_bicep_yaw -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_bicep_yaw__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_caster_wheel_link">
+    <!-- casterblock, casterholder -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_caster_wheel__chassis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_chassis"/>
+    </visual>
+    <!-- casterwheel -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_caster_wheel__tyre.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_tyre"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_elbow_pitch_link">
+    <!-- right_elbow_pitch -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_elbow_pitch__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_forearm_yaw_link">
+    <!-- right_forearm_yaw -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_forearm_yaw__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_gripper_idler_link">
+    <!-- right_gripper_idler -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_gripper_idler__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_gripper_link">
+    <!-- right_gripper -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_gripper__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_shoulder_pitch_link">
+    <!-- right_shoulder_pitch -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_shoulder_pitch__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_shoulder_roll_link">
+    <!-- right_shoulder_roll -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_shoulder_roll__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_wheel_link">
+    <!-- Wheel -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_wheel__tyre.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_tyre"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_wrist_pitch_link">
+    <!-- right_wrist_pitch -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_wrist_pitch__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_right_wrist_roll_link">
+    <!-- right_wrist_roll -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/right_wrist_roll__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="nori_cad_visual_torso_shell_link">
+    <!-- newchest_back, newchest_front -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/torso_shell__arm_plastic.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_arm_plastic"/>
+    </visual>
+    <!-- left_alum_front, left_scapula, rear_alum_left, right_alum_back, right_alum_front, right_scapula -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/torso_shell__chassis.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_chassis"/>
+    </visual>
+    <!-- chest_top_back, chest_top_cover, Left_Outer_Shell, Right_outer_shell -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://nori_description/meshes/visual/nov19/torso_shell__shell.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="nori_shell"/>
+    </visual>
+  </xacro:macro>
+</robot>

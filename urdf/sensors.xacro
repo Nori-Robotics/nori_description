@@ -17,15 +17,7 @@
       pitch="${overhead_camera_pitch_deg * deg_to_rad}"/>
 
     <link name="lidar_link">
-      <visual>
-        <origin xyz="0 0 ${-lidar_scan_offset_z}" rpy="0 0 0"/>
-        <geometry>
-          <mesh
-            filename="package://nori_description/meshes/visual/RPLiDarC1.stl"
-            scale="${lidar_mesh_scale} ${lidar_mesh_scale} ${lidar_mesh_scale}"/>
-        </geometry>
-        <material name="nori_sensor"/>
-      </visual>
+      <xacro:call macro="nori_cad_visual_lidar_link"/>
       <collision>
         <!-- Use a simple cylindrical envelope for the detailed C1 assembly. -->
         <origin xyz="0 0 ${lidar_collision_z - lidar_scan_offset_z}" rpy="0 0 0"/>
@@ -33,9 +25,11 @@
           <cylinder radius="${lidar_radius}" length="${lidar_height}"/>
         </geometry>
       </collision>
-      <xacro:cylinder_inertial
-        mass="${lidar_mass}" radius="${lidar_radius}" length="${lidar_height}"
-        origin_xyz="0 0 ${lidar_collision_z - lidar_scan_offset_z}" rpy="0 0 0"/>
+      <xacro:nori_inertial key="lidar">
+        <xacro:cylinder_inertial
+          mass="${lidar_mass}" radius="${lidar_radius}" length="${lidar_height}"
+          origin_xyz="0 0 ${lidar_collision_z - lidar_scan_offset_z}" rpy="0 0 0"/>
+      </xacro:nori_inertial>
     </link>
     <joint name="lidar_joint" type="fixed">
       <parent link="base_link"/>
@@ -56,9 +50,9 @@
     </joint>
 
     <!--
-      imu_link follows the BNO085's physical axes. The installed board's +X
-      points toward robot +X and +Y points toward robot +Y (left), so the IMU
-      frame is aligned with the robot frame.
+      imu_link follows the BNO085's physical axes, which the Pico publishes
+      /imu/data in. On the Nov19 front-PCB mount the chip's +X points to robot
+      -Y (right) and its +Y to robot +X (forward): a -90 deg yaw (imu_yaw).
     -->
     <link name="imu_link">
       <visual>
@@ -79,7 +73,7 @@
     <joint name="imu_joint" type="fixed">
       <parent link="base_link"/>
       <child link="imu_link"/>
-      <origin xyz="${imu_x} ${imu_y} ${imu_z}" rpy="0 0 0"/>
+      <origin xyz="${imu_x} ${imu_y} ${imu_z}" rpy="0 0 ${imu_yaw}"/>
     </joint>
   </xacro:macro>
 </robot>

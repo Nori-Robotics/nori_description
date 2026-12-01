@@ -36,6 +36,10 @@
        is the commandable range. nori-calibrate-pico-lift parks the lift at
        this ceiling after calibrating so activation never has to move it. -->
   <xacro:property name="lift_top_margin" value="0.02"/>
+  <!-- Normal commands also stay just above the bottom hard stop. HOME owns
+       the physical 0.0 datum; this floor absorbs endpoint backlash and avoids
+       turning a commanded hold into a motor stall/current spike. -->
+  <xacro:property name="lift_bottom_margin" value="0.003"/>
   <xacro:property name="lift_command_travel" value="${lift_travel - lift_top_margin}"/>
   <xacro:property name="lift_stage_height" value="${lift_lower_height}"/>
 
@@ -46,7 +50,11 @@
   <xacro:property name="lift_middle_width" value="0.07490250"/>
   <xacro:property name="lift_top_depth" value="0.05075250"/>
   <xacro:property name="lift_top_width" value="0.08090250"/>
-  <xacro:property name="lift_front_edge_setback" value="0.13587150"/>
+  <!-- Nov19 CAD: the lift column is centred
+       130.0 mm behind the drive axle (was 113.5 mm). lift_x below resolves to
+       -0.130003; the arm mount stays centred on the column, so the arms move
+       back with it. -->
+  <xacro:property name="lift_front_edge_setback" value="0.15235134"/>
   <xacro:property name="lift_base_clearance" value="0.0456"/>
   <xacro:property name="lift_x"
     value="${axle_to_base_front - lift_front_edge_setback - lift_bottom_depth / 2.0}"/>
@@ -69,9 +77,20 @@
     both complete arm subtrees. lift_top_link is centered in the lift envelope,
     with +X forward and +Z up.
   -->
-  <xacro:property name="arm_mount_separation" value="0.250"/>
+  <!--
+    Nov19 CAD: the shoulder-roll axes sit 180.262 mm either side of the
+    centreline (was 181.70) and the shoulder-pitch axis 518.912 mm above the
+    ground with the lift at zero (was 515.91). Both are matched here rather
+    than in shoulder_roll_y_from_shoulder_pitch, whose hardware-reconciled
+    25.6 mm term is left alone: separation = 2 * (0.1802622 - 0.0567).
+    The down adjustment absorbs the height change, measured from the axle
+    (base_link). The CAD's 75 mm wheel radius is wrong - the wheels are the
+    unchanged 76.2 mm ones - so the whole robot sits 1.2 mm higher above the
+    floor than in the CAD, as it does in reality.
+  -->
+  <xacro:property name="arm_mount_separation" value="0.2471244"/>
   <xacro:property name="arm_mount_below_lift_top_face" value="0.014"/>
-  <xacro:property name="shoulder_pitch_down_adjustment" value="0.15651734"/>
+  <xacro:property name="shoulder_pitch_down_adjustment" value="0.15231564"/>
   <xacro:property name="arm_mount_behind_lift_top_front" value="0.02537848"/>
   <xacro:property name="arm_mount_x_from_lift_top"
     value="${lift_top_depth / 2.0 - arm_mount_behind_lift_top_front}"/>
@@ -82,23 +101,31 @@
              - arm_mount_below_lift_top_face
              - shoulder_pitch_down_adjustment}"/>
 
-  <!-- Measured front-camera frame relative to the moving lift-top envelope. -->
-  <xacro:property name="front_camera_below_lift_top_edge" value="0.17765747"/>
-  <xacro:property name="front_camera_forward_of_lift_top_front" value="0.05166080"/>
+  <!-- Front-camera frame (lens centre) relative to the moving lift-top envelope.
+       Nov19 CAD, new chest (was 0.17765747 / 0.05166080). -->
+  <xacro:property name="front_camera_below_lift_top_edge" value="0.191325"/>
+  <xacro:property name="front_camera_forward_of_lift_top_front" value="0.04558675"/>
   <xacro:property name="front_camera_x_from_lift_top"
     value="${lift_top_depth / 2.0 + front_camera_forward_of_lift_top_front}"/>
   <xacro:property name="front_camera_z_from_lift_top"
     value="${lift_stage_height / 2.0 - front_camera_below_lift_top_edge}"/>
 
-  <!-- Measured overhead-camera frame relative to the moving lift-top envelope. -->
-  <xacro:property name="overhead_camera_above_lift_top_face" value="0.05299205"/>
-  <xacro:property name="overhead_camera_forward_of_lift_top_front" value="0.06426471"/>
+  <!-- Overhead-camera frame (lens centre) relative to the moving lift-top
+       envelope. Nov19 CAD, new head (was 0.05299205 / 0.06426471). -->
+  <xacro:property name="overhead_camera_above_lift_top_face" value="0.048328"/>
+  <xacro:property name="overhead_camera_forward_of_lift_top_front" value="0.07138175"/>
   <xacro:property name="overhead_camera_x_from_lift_top"
     value="${lift_top_depth / 2.0 + overhead_camera_forward_of_lift_top_front}"/>
   <xacro:property name="overhead_camera_z_from_lift_top"
     value="${lift_stage_height / 2.0 + overhead_camera_above_lift_top_face}"/>
 
-  <!-- Wheel diameter, width, and center-to-center separation supplied for NORI. -->
+  <!-- Wheel diameter, width, and center-to-center separation supplied for NORI.
+       The drive base did not change between builds: 6 in (152.4 mm) wheels
+       0.30 m apart. The Nov19 CAD's 150 mm / 285 mm are wrong; an on-robot measurement
+       on a test unit (2026-11-23) measured the track at 302 mm tread centre
+       to tread centre. NOTE the diff-drive controller yamls in
+       nori_bringup/config carry their own wheel_radius / wheel_separation and
+       are NOT derived from these; keep all four in step. -->
   <xacro:property name="wheel_radius" value="0.0762"/>
   <xacro:property name="wheel_width" value="0.0254"/>
   <xacro:property name="wheel_separation" value="0.30"/>
@@ -151,11 +178,13 @@
   -->
   <xacro:property name="base_shell_offset_z" value="0.667639"/>
 
-  <!-- Two rear casters, 315 mm behind the front edge and 150 mm apart laterally.
-       TODO: Measure the caster swivel geometry. -->
-  <xacro:property name="caster_radius" value="0.0254"/>
-  <xacro:property name="caster_separation" value="0.150"/>
-  <xacro:property name="caster_front_offset" value="0.315"/>
+  <!-- Two rear casters. Nov19 CAD: caster wheel centres 301.95 mm behind the
+       drive axle and 175 mm apart laterally, 50.7 mm diameter (were 315 mm
+       behind the front edge, 150 mm apart, 50.8 mm). Placed at their rest
+       pose; the swivel is still not modelled (fixed spheres). -->
+  <xacro:property name="caster_radius" value="0.02535"/>
+  <xacro:property name="caster_separation" value="0.175"/>
+  <xacro:property name="caster_front_offset" value="0.34367459"/>
   <xacro:property name="caster_x" value="${axle_to_base_front - caster_front_offset}"/>
 
   <!--
@@ -169,13 +198,18 @@
   <xacro:property name="lidar_mesh_max_x" value="0.0278"/>
   <xacro:property name="lidar_mesh_min_z" value="0.0"/>
   <xacro:property name="lidar_mesh_max_z" value="0.0413"/>
-  <xacro:property name="lidar_front_edge_setback" value="0.0097"/>
+  <!-- Nov19 CAD, new lidar mount: housing centred 4.50 mm behind the axle and
+       its bottom 177.43 mm above the ground (was 9.7 mm / 50.0 mm below). The
+       setback and clearance are back-solved to land the housing there. -->
+  <xacro:property name="lidar_front_edge_setback" value="0.01842549"/>
   <xacro:property name="lidar_x"
     value="${axle_to_base_front - lidar_front_edge_setback - lidar_mesh_max_x}"/>
   <xacro:property name="lidar_y" value="0.0"/>
-  <!-- Raise the scan frame inside the fixed C1 model to match its scan plane. -->
+  <!-- Raise the scan frame inside the fixed C1 model to match its scan plane.
+       Kept at 30 mm: the Nov19 CAD frame is the geometric midplane of the
+       rotating head (32.6 mm above the housing bottom), not the laser plane. -->
   <xacro:property name="lidar_scan_offset_z" value="0.030"/>
-  <xacro:property name="lidar_base_clearance" value="0.050"/>
+  <xacro:property name="lidar_base_clearance" value="0.05280436"/>
   <xacro:property name="lidar_model_z" value="${wheel_center_below_base + base_height + lidar_base_clearance - lidar_mesh_min_z}"/>
   <xacro:property name="lidar_z" value="${lidar_model_z + lidar_scan_offset_z}"/>
 
@@ -185,22 +219,21 @@
   <xacro:property name="lidar_collision_z" value="${(lidar_mesh_min_z + lidar_mesh_max_z) / 2.0}"/>
 
   <!--
-    Supplied IMU envelope and edge placement. Depth is along robot X, width is
-    along robot Y. The right-edge inset is measured inward from the chassis'
-    right edge.
+    IMU chip envelope; depth is along the CHIP's X, width along its Y.
+
+    Nov19 CAD (hardware-team drawing): the board moved to the
+    front PCB, left of the lidar. imu_link is the geometric centre of the
+    BNO085 with the chip's own axes, which are yawed -90 deg from the robot:
+    chip +X points to robot -Y (right), chip +Y to robot +X (forward), +Z up.
+    Was 18.4 mm ahead / 80.9 mm right of the axle, axes aligned with the robot.
   -->
   <xacro:property name="imu_depth" value="0.00525"/>
   <xacro:property name="imu_width" value="0.00385"/>
   <xacro:property name="imu_height" value="0.0012"/>
-  <xacro:property name="imu_front_edge_setback" value="0.020666"/>
-  <xacro:property name="imu_right_edge_inset" value="0.01716726"/>
-  <xacro:property name="imu_base_clearance" value="0.0076"/>
-  <xacro:property name="imu_x"
-    value="${axle_to_base_front - imu_front_edge_setback - imu_depth / 2.0}"/>
-  <xacro:property name="imu_y"
-    value="${-base_width / 2.0 + imu_right_edge_inset + imu_width / 2.0}"/>
-  <xacro:property name="imu_z"
-    value="${wheel_center_below_base + base_height + imu_base_clearance + imu_height / 2.0}"/>
+  <xacro:property name="imu_x" value="-0.107939"/>
+  <xacro:property name="imu_y" value="0.059686"/>
+  <xacro:property name="imu_z" value="0.054122"/>
+  <xacro:property name="imu_yaw" value="${-nori_pi / 2.0}"/>
 
   <!--
     Arm chain, one servo per joint (bus IDs 1-8). Joint origins lie on each
@@ -262,8 +295,21 @@
     of the bicep-yaw housing.
   -->
   <xacro:property name="elbow_pitch_axis_up_from_bicep_bottom" value="0.01590"/>
+  <!--
+    Nov19 CAD: the arm segment LENGTHS below are taken from the new parts and
+    override the housing-stack derivations (which gave 182.36 / 161.20 / 67.80 /
+    32.28 / 17.40 mm). Each is an axis-to-axis distance, independent of where a
+    joint origin sits along its own axis, and was measured identically on both
+    arms of the CAD. Where a length spans two drops, the first drop keeps its
+    old value and the second absorbs the change, so link frames stay where the
+    housing measurements put them.
+  -->
+  <!-- Shoulder-roll axis to elbow-pitch axis, along the bicep (was 182.36). -->
+  <xacro:property name="upper_arm_length" value="0.184864"/>
+  <!-- Elbow-pitch axis to wrist-pitch axis, along the forearm (was 161.20). -->
+  <xacro:property name="forearm_length" value="0.168004"/>
   <xacro:property name="elbow_pitch_drop"
-    value="${bicep_yaw_height - elbow_pitch_axis_up_from_bicep_bottom}"/>
+    value="${upper_arm_length - bicep_yaw_drop}"/>
   <!--
     The forearm-yaw frame is centered on its top face, and that face is 2 mm
     below the elbow-pitch housing's bottom face.
@@ -286,7 +332,7 @@
   <xacro:property name="wrist_pitch_axis_from_top" value="0.01200"/>
   <xacro:property name="wrist_pitch_axis_up_from_forearm_bottom" value="0.01020"/>
   <xacro:property name="wrist_pitch_drop"
-    value="${forearm_yaw_height - wrist_pitch_axis_up_from_forearm_bottom}"/>
+    value="${forearm_length - forearm_yaw_drop}"/>
   <xacro:property name="wrist_pitch_body_z_from_axis"
     value="${wrist_pitch_axis_from_top - wrist_pitch_height / 2.0}"/>
   <!--
@@ -300,15 +346,19 @@
   <xacro:property name="wrist_roll_axis_up_from_wrist_pitch_bottom" value="0.01020"/>
   <xacro:property name="wrist_pitch_bottom_from_axis"
     value="${wrist_pitch_height - wrist_pitch_axis_from_top}"/>
-  <xacro:property name="wrist_roll_drop"
-    value="${wrist_pitch_bottom_from_axis - wrist_roll_axis_up_from_wrist_pitch_bottom}"/>
+  <!-- Common normal between the wrist-pitch and wrist-roll axes. Nov19 CAD
+       (was the derived 67.80 mm). -->
+  <xacro:property name="wrist_roll_drop" value="0.062270"/>
   <xacro:property name="wrist_roll_body_z_from_axis"
     value="${wrist_roll_axis_from_top - wrist_roll_height / 2.0}"/>
   <!-- Lateral/fore-aft jump from the wrist-pitch axis to the wrist-roll axis;
        the measurement above assumes both are centered, so these stay zero
        unless the housings are actually offset. Positive Y is outboard and
        mirrors to the right arm. Moving these carries the gripper along. -->
-  <xacro:property name="wrist_roll_y_from_wrist_pitch" value="0.0"/>
+  <!-- Nov19 CAD: the wrist-roll axis sits 0.74 mm along the wrist-pitch axis
+       from where the forearm axis meets it, identically on both arms (below
+       the forearm line at the zero pose). Was 0. -->
+  <xacro:property name="wrist_roll_y_from_wrist_pitch" value="-0.00074"/>
   <xacro:property name="wrist_roll_x_from_wrist_pitch" value="0.0"/>
   <!--
     The gripper frame is centered in X/Y and lies 16 mm below its housing top.
@@ -325,8 +375,15 @@
     value="${wrist_roll_width / 2.0 - gripper_axis_inward_from_wrist_roll_outside}"/>
   <xacro:property name="wrist_roll_bottom_from_axis"
     value="${wrist_roll_height - wrist_roll_axis_from_top}"/>
-  <xacro:property name="gripper_drop"
-    value="${wrist_roll_bottom_from_axis - gripper_axis_up_from_wrist_roll_bottom}"/>
+  <!-- Common normal between the wrist-roll axis and the gripper pivot axes.
+       Nov19 CAD (was the derived 32.28 mm). -->
+  <xacro:property name="gripper_drop" value="0.039350"/>
+  <!-- Gripper drive pivot's offset ALONG the wrist-roll axis from the
+       wrist-roll joint origin, as +X in the wrist_roll_link frame (the same
+       direction the old -wrist_roll_mesh_x = +0.0174 used). Nov19 CAD (was
+       17.40 mm). Kinematic: the gripper joints and the TCP use it.
+       wrist_roll_mesh_x below stays visual/camera-mount only. -->
+  <xacro:property name="gripper_pivot_x_from_wrist_roll" value="0.014860"/>
   <xacro:property name="gripper_body_z_from_axis"
     value="${gripper_axis_from_top - gripper_height / 2.0}"/>
   <!--
@@ -335,8 +392,9 @@
     away along X and counter-rotates via a mimic joint. Finger envelope and
     body offsets are taken from the finger STL extents.
     TODO: measure the gear center distance and confirm which finger the
-    servo drives (swap the gripper_r/gripper_l meshes in arm.xacro if
-    reversed).
+    servo drives (swap the gripper_l/gripper_r meshes in arm.xacro if
+    reversed; note the 2026-10-10 export labels them from the other side, so
+    the driven finger currently uses gripper_l.stl).
   -->
   <xacro:property name="gripper_gear_center_distance" value="0.030"/>
   <!--
@@ -383,13 +441,18 @@
   <xacro:property name="gripper_camera_mount_y_offset" value="0.040"/>
   <xacro:property name="left_gripper_camera_mount_x_offset" value="0.015"/>
   <xacro:property name="right_gripper_camera_mount_x_offset" value="0.014"/>
-  <!-- Measured left camera frame position relative to its mount link. -->
-  <xacro:property name="left_wrist_camera_y_from_mount" value="-0.05341331"/>
-  <xacro:property name="left_wrist_camera_z_from_mount" value="-0.02543202"/>
+  <!-- Left camera frame (lens centre) relative to its mount link. Nov19 CAD,
+       new wrist-roll + camera-mount part (was 0 / -0.05341331 / -0.02543202).
+       Back-solved against the gripper_camera_mount_link placement above, which
+       is unchanged; both arms' CAD agree to 0.03 mm after mirroring. -->
+  <xacro:property name="left_wrist_camera_x_from_mount" value="0.002744"/>
+  <xacro:property name="left_wrist_camera_y_from_mount" value="-0.019435"/>
+  <xacro:property name="left_wrist_camera_z_from_mount" value="-0.008490"/>
   <!-- The right frame mirrors the left in base_link. Its local X correction
        compensates for the mounts' 15 mm versus 14 mm X offsets. -->
   <xacro:property name="right_wrist_camera_x_from_mount"
-    value="${left_gripper_camera_mount_x_offset - right_gripper_camera_mount_x_offset}"/>
+    value="${left_wrist_camera_x_from_mount
+             + left_gripper_camera_mount_x_offset - right_gripper_camera_mount_x_offset}"/>
   <xacro:property name="right_wrist_camera_y_from_mount"
     value="${-left_wrist_camera_y_from_mount}"/>
   <xacro:property name="right_wrist_camera_z_from_mount"
@@ -404,16 +467,18 @@
     readings. nori-calibrate-feetech-arm and arms_moveit.launch.py override
     these shared fallback values with each side's calibrated bounds at launch,
     so they mainly serve display and as a fallback envelope. These values have
-    been tested on hardware and are reliable.
+    been tested on hardware and are reliable, with one exception: shoulder_roll
+    and elbow_pitch were relaxed 5 deg past the commissioned bounds on both
+    sides (2026-08-27); that extra margin is not hardware-verified.
   -->
   <xacro:property name="shoulder_pitch_lower_limit" value="${-180.0 * deg_to_rad}"/>
   <xacro:property name="shoulder_pitch_upper_limit" value="${180.0 * deg_to_rad}"/>
-  <xacro:property name="shoulder_roll_lower_limit" value="${-90.0 * deg_to_rad}"/>
-  <xacro:property name="shoulder_roll_upper_limit" value="${90.0 * deg_to_rad}"/>
+  <xacro:property name="shoulder_roll_lower_limit" value="${-95.0 * deg_to_rad}"/>
+  <xacro:property name="shoulder_roll_upper_limit" value="${95.0 * deg_to_rad}"/>
   <xacro:property name="bicep_yaw_lower_limit" value="${-180.0 * deg_to_rad}"/>
   <xacro:property name="bicep_yaw_upper_limit" value="${180.0 * deg_to_rad}"/>
-  <xacro:property name="elbow_pitch_lower_limit" value="${-90.0 * deg_to_rad}"/>
-  <xacro:property name="elbow_pitch_upper_limit" value="${90.0 * deg_to_rad}"/>
+  <xacro:property name="elbow_pitch_lower_limit" value="${-95.0 * deg_to_rad}"/>
+  <xacro:property name="elbow_pitch_upper_limit" value="${95.0 * deg_to_rad}"/>
   <xacro:property name="forearm_yaw_lower_limit" value="${-180.0 * deg_to_rad}"/>
   <xacro:property name="forearm_yaw_upper_limit" value="${180.0 * deg_to_rad}"/>
   <xacro:property name="wrist_pitch_lower_limit" value="${-90.0 * deg_to_rad}"/>
@@ -437,6 +502,14 @@
   <!-- Arm links and grippers: dark grey moulded plastic. -->
   <material name="nori_arm_plastic">
     <color rgba="0.16 0.17 0.18 1.0"/>
+  </material>
+
+  <!-- Gripper finger pads: compliant printed TPU (gripper_*_soft.stl). Black
+       like the PLA fingers, only more matte. URDF carries colour alone, so the
+       pads differ here by a hair; the finish difference lives in materials.yaml
+       (tpu_mat, bound by this material name). -->
+  <material name="nori_gripper_tpu">
+    <color rgba="0.14 0.14 0.15 1.0"/>
   </material>
 
   <!-- Chassis: darker than the arms, slightly warmer. -->
@@ -534,7 +607,9 @@
   <xacro:property name="head_pitch_deg" value="5.0"/>
 
   <!-- Measured aim angles, degrees. -->
-  <xacro:property name="front_camera_pitch_deg" value="0.0"/>
+  <!-- Nov19 CAD, new chest: the front camera looks 20 deg below horizontal
+       (was 0, straight out of the torso). -->
+  <xacro:property name="front_camera_pitch_deg" value="20.0"/>
   <!--
     Square to the cap plate, not parallel to it. A plate raked UP has a surface
     normal 90 deg away, so matching the cap's own angle aimed the camera ALONG the
@@ -544,23 +619,31 @@
     pitched up, so the plate's true rake off horizontal is cap + head. The camera
     hangs off lift_top_link, which is base-aligned, so it needs the total.
   -->
-  <xacro:property name="overhead_camera_pitch_deg"
-    value="${90.0 - cap_pitch_deg - head_pitch_deg}"/>
+  <!--
+    MEASURED 55 deg down (mechanical engineering, 2026-11-09). The derivation
+    above (90 - cap - head = 50) was 5 deg short of the built robot; the cap and
+    head angles still drive the visuals only.
+  -->
+  <xacro:property name="overhead_camera_pitch_deg" value="55.0"/>
   <!--
     Wrist cameras need TWO angles, not one.
 
     The camera mount's own X axis points BACKWARD along the robot (-X in base), so
     tilting it by 45 deg alone just tilts a backward-facing camera - it never turns
     to face the hand. The yaw swings it round to look along the arm toward the
-    gripper; the pitch is then the 45 deg rake down toward the fingers.
+    gripper; the pitch then rakes it down toward the fingers.
 
-    Sanity check at zero pose: mount to gripper TCP is [0, 0.894, -0.447], i.e.
-    outboard and about 27 deg down. With yaw 90 / pitch 45 the camera looks
-    outboard and 45 deg down - along the arm, aimed slightly below the TCP so the
-    grasp and the surface under it are both in frame.
+    In this mount frame the view's angle BELOW HORIZONTAL at the zero pose is
+    (90 - pitch): pitch 45 looked 45 deg down, pitch 65 looks 25 deg down.
+
+    Nov19 CAD, new wrist camera mount: 25 deg below horizontal along the arm
+    at the zero pose (was 45), hence pitch 65.
   -->
   <xacro:property name="wrist_camera_yaw_deg" value="90.0"/>
-  <xacro:property name="wrist_camera_pitch_deg" value="45.0"/>
+  <!-- The Nov 2026 left wrist-camera mount holds the camera flipped relative
+       to the earlier mount; the right is pi on both builds. -->
+  <xacro:property name="left_wrist_camera_roll" value="${nori_pi}"/>
+  <xacro:property name="wrist_camera_pitch_deg" value="65.0"/>
 
   <xacro:macro name="nori_camera_marker" params="">
     <visual>
@@ -608,4 +691,5 @@
         izz="${2.0 * mass * radius * radius / 5.0}"/>
     </inertial>
   </xacro:macro>
+
 </robot>
